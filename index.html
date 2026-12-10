@@ -292,14 +292,15 @@
         const auth = getAuth(app);
         cloudDb = getFirestore(app);
 
-        if (cfg.isBuiltin && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
+        try {
+          if (cfg.isBuiltin && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+        } catch (authErr) {
+          console.warn('Login anônimo opcional não ativado, tentando acesso direto ao Firestore:', authErr.code);
         }
-
-        const user = auth.currentUser;
-        if (!user) throw new Error('Falha na autenticação anônima.');
 
         const appId = cfg.appId || 'korav-prod-os';
         const workspaceId = (cfg.workspaceId || 'korav-oficial').trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-');
@@ -355,7 +356,8 @@
         console.error('Erro ao conectar nuvem:', err);
         isCloudConnected = false;
         updateCloudIndicator('error', 'Erro Nuvem');
-        showToast('Erro ao conectar banco na nuvem. Verifique as chaves.', 'error');
+        const reason = err && err.code ? ` (${err.code})` : '';
+        showToast(`Erro na nuvem${reason}. Verifique Regras do Firestore.`, 'error');
       }
     }
 
@@ -400,9 +402,7 @@
           { id: 'ov-preto', model: 'Oversized', color: 'Preto', sizes: { P: 5, M: 2, G: 3, GG: 1 } },
           { id: 'ov-offwhite', model: 'Oversized', color: 'Off-White', sizes: { P: 4, M: 3, G: 5, GG: 0 } },
           { id: 'ov-verde', model: 'Oversized', color: 'Verde', sizes: { P: 2, M: 1, G: 0, GG: 0 } },
-          { id: 'ov-marrom', model: 'Oversized', color: 'Marrom', sizes: { P: 1, M: 1, G: 1, GG: 0 } },
-          { id: 'inf-preto', model: 'Infantil', color: 'Preto', sizes: { '6A': 0, '8A': 0, '10A': 0, '12A': 0 } },
-          { id: 'inf-offwhite', model: 'Infantil', color: 'Off-White', sizes: { '6A': 0, '8A': 0, '10A': 0, '12A': 0 } }
+          { id: 'ov-marrom', model: 'Oversized', color: 'Marrom', sizes: { P: 1, M: 1, G: 1, GG: 0 } }
         ],
         prints: [
           { name: 'Tigre', qty: 1 },
@@ -515,6 +515,7 @@
       if (!Array.isArray(parsed.prontaEntrega)) parsed.prontaEntrega = [];
       if (!parsed.customPhotos) parsed.customPhotos = {};
       if (!Array.isArray(parsed.shirts)) parsed.shirts = def.shirts;
+      parsed.shirts = parsed.shirts.filter(s => s.model !== 'Infantil');
       if (!Array.isArray(parsed.prints)) parsed.prints = def.prints;
       if (!Array.isArray(parsed.orders)) parsed.orders = def.orders;
       return parsed;
@@ -1195,19 +1196,14 @@
     // =========================================================================
     function renderProntaView(container) {
       let items = state.prontaEntrega || [];
-      if (prontaFilter !== 'all') items = items.filter(i => i.model === prontaFilter);
       const totalUnidades = items.reduce((a, b) => a + (parseInt(b.qty, 10) || 0), 0);
       const valorPotencial = items.reduce((a, b) => a + ((parseInt(b.qty, 10) || 0) * (b.price || state.settings.defaultSalePrice)), 0);
 
       container.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div class="flex items-center gap-2">
-            <div class="flex items-center gap-1 bg-[#18181b] p-1 rounded-lg border border-[#27272a]">
-              <button onclick="setProntaFilter('all')" class="px-3 py-1.5 rounded-md text-xs font-semibold ${prontaFilter === 'all' ? 'bg-zinc-800 text-white' : 'text-zinc-400'}">Todas</button>
-              <button onclick="setProntaFilter('Oversized')" class="px-3 py-1.5 rounded-md text-xs font-semibold ${prontaFilter === 'Oversized' ? 'bg-zinc-800 text-white' : 'text-zinc-400'}">Oversized</button>
-              <button onclick="setProntaFilter('Infantil')" class="px-3 py-1.5 rounded-md text-xs font-semibold ${prontaFilter === 'Infantil' ? 'bg-zinc-800 text-white' : 'text-zinc-400'}">Infantil</button>
-            </div>
-            <span class="hidden sm:inline text-xs font-mono text-zinc-400">${totalUnidades} peças · Potencial ${formatBRL(valorPotencial)}</span>
+            <span class="px-3 py-1.5 rounded-lg bg-[#18181b] border border-[#27272a] text-xs font-semibold text-white">Oversized Prontas</span>
+            <span class="text-xs font-mono text-zinc-400">${totalUnidades} peças · Potencial ${formatBRL(valorPotencial)}</span>
           </div>
           <button onclick="openNewProntaModal()" class="px-3.5 py-2 rounded-lg bg-[#CCFF00] hover:bg-[#b8e600] text-zinc-950 font-bold text-xs flex items-center gap-1.5">
             + Cadastrar Peça Pronta
@@ -1272,16 +1268,10 @@
             <input list="pronta-prints-list" id="pronta-print" required placeholder="Ex: Bellator, Medusa..." class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white" />
             <datalist id="pronta-prints-list">${printOptions}</datalist>
           </div>
-          <div class="grid grid-cols-3 gap-2.5">
+          <div class="grid grid-cols-2 gap-2.5">
+            <input type="hidden" id="pronta-model" value="Oversized" />
             <div>
-              <label class="block text-xs font-mono text-zinc-400 mb-1">MODELO</label>
-              <select id="pronta-model" onchange="updateProntaSizeOptions()" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm text-white">
-                <option value="Oversized">Oversized</option>
-                <option value="Infantil">Infantil</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-mono text-zinc-400 mb-1">COR</label>
+              <label class="block text-xs font-mono text-zinc-400 mb-1">COR (OVERSIZED)</label>
               <select id="pronta-color" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm text-white">
                 ${colorOptions}
               </select>
@@ -1641,8 +1631,8 @@
           <div class="bg-[#18181b] border border-[#27272a] rounded-xl p-4">
             <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
               <div>
-                <h3 class="font-bold text-sm text-white">Transfers DTF (Estampas Prontas)</h3>
-                <p class="text-[11px] text-zinc-400">Clique na miniatura para ver ou subir foto</p>
+                <h3 class="font-bold text-sm text-white">Transfers DTF (Catálogo de Estampas)</h3>
+                <p class="text-[11px] text-zinc-400">Clique na foto p/ ampliar ou em ✎ p/ renomear/excluir</p>
               </div>
               <button onclick="openAddPrintModal()" class="px-3 py-1.5 rounded-lg bg-[#CCFF00] hover:bg-[#b8e600] text-zinc-950 font-bold text-xs">
                 + Nova Estampa
@@ -1652,14 +1642,15 @@
             <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               ${state.prints.map((p, idx) => `
                 <div class="bg-zinc-900/70 border border-zinc-800 rounded-lg p-2.5 flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="flex items-center gap-2 min-w-0">
                     ${renderPrintThumb(p.name, 'w-10 h-10')}
                     <span class="font-semibold text-xs text-white truncate">${escapeHtml(p.name)}</span>
                   </div>
-                  <div class="flex items-center gap-1.5 shrink-0">
+                  <div class="flex items-center gap-1 shrink-0">
                     <button onclick="updatePrintQty(${idx}, -1)" class="w-6 h-6 rounded bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300">-</button>
-                    <span class="w-6 text-center font-mono text-xs font-bold ${p.qty > 0 ? 'text-[#CCFF00]' : 'text-zinc-600'}">${p.qty}</span>
+                    <span class="w-5 text-center font-mono text-xs font-bold ${p.qty > 0 ? 'text-[#CCFF00]' : 'text-zinc-600'}">${p.qty}</span>
                     <button onclick="updatePrintQty(${idx}, 1)" class="w-6 h-6 rounded bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300">+</button>
+                    <button onclick="openEditPrintModal(${idx})" title="Editar ou excluir estampa" class="w-6 h-6 ml-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-[11px] text-zinc-400 hover:text-white">✎</button>
                   </div>
                 </div>
               `).join('')}
@@ -1685,17 +1676,11 @@
     function openAddShirtColorModal() {
       openModal(`
         <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
-          <h3 class="font-bold text-base text-white">Adicionar Nova Cor de Camiseta</h3>
+          <h3 class="font-bold text-base text-white">Adicionar Nova Cor (Oversized)</h3>
           <button onclick="closeModal()" class="text-zinc-400 hover:text-white text-lg">✕</button>
         </div>
         <form onsubmit="submitNewShirtColor(event)" class="mt-4 space-y-3.5">
-          <div>
-            <label class="block text-xs font-mono text-zinc-400 mb-1">MODELO</label>
-            <select id="new-shirt-model" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white">
-              <option value="Oversized">Oversized</option>
-              <option value="Infantil">Infantil</option>
-            </select>
-          </div>
+          <input type="hidden" id="new-shirt-model" value="Oversized" />
           <div>
             <label class="block text-xs font-mono text-zinc-400 mb-1">NOME DA COR</label>
             <input type="text" id="new-shirt-color" required placeholder="Ex: Azul Marinho, Cinza Mescla..." class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white" />
@@ -1710,13 +1695,13 @@
 
     function submitNewShirtColor(e) {
       e.preventDefault();
-      const model = document.getElementById('new-shirt-model').value;
+      const model = 'Oversized';
       const color = document.getElementById('new-shirt-color').value.trim();
-      const sizes = model === 'Infantil' ? { '6A': 0, '8A': 0, '10A': 0, '12A': 0 } : { P: 0, M: 0, G: 0, GG: 0 };
+      const sizes = { P: 0, M: 0, G: 0, GG: 0 };
       state.shirts.push({ id: 'sh-' + Date.now(), model, color, sizes });
       closeModal();
       saveState();
-      showToast(`Cor ${color} (${model}) adicionada!`);
+      showToast(`Cor ${color} (Oversized) adicionada!`);
     }
 
     function openAddPrintModal() {
@@ -1752,6 +1737,87 @@
       closeModal();
       saveState();
       showToast(`Estampa ${name} cadastrada!`);
+    }
+
+    function openEditPrintModal(idx) {
+      const printItem = state.prints[idx];
+      if (!printItem) return;
+      openModal(`
+        <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+          <h3 class="font-bold text-base text-white">Editar Estampa do Catálogo</h3>
+          <button onclick="closeModal()" class="text-zinc-400 hover:text-white text-lg">✕</button>
+        </div>
+        <form onsubmit="submitEditPrint(event, ${idx})" class="mt-4 space-y-3.5">
+          <div>
+            <label class="block text-xs font-mono text-zinc-400 mb-1">NOME DA ESTAMPA</label>
+            <input type="text" id="edit-print-name" value="${escapeHtml(printItem.name)}" required class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white" />
+            <p class="text-[11px] text-zinc-400 mt-1">Se alterar o nome, todos os pedidos e pronta entrega com essa estampa serão atualizados automaticamente.</p>
+          </div>
+          <div>
+            <label class="block text-xs font-mono text-zinc-400 mb-1">QUANTIDADE EM ESTOQUE (DTF)</label>
+            <input type="number" id="edit-print-qty" min="0" value="${printItem.qty}" required class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono text-white" />
+          </div>
+          <div class="flex items-center justify-between pt-2">
+            <button type="button" onclick="deletePrintFromCatalog(${idx})" class="px-3 py-2 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 text-xs font-semibold">
+              Excluir Estampa
+            </button>
+            <div class="flex gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300 text-xs">Cancelar</button>
+              <button type="submit" class="px-4 py-2 rounded-lg bg-[#CCFF00] text-zinc-950 font-bold text-xs">Salvar Alteração</button>
+            </div>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitEditPrint(e, idx) {
+      e.preventDefault();
+      const printItem = state.prints[idx];
+      if (!printItem) return;
+
+      const oldName = printItem.name;
+      const newName = document.getElementById('edit-print-name').value.trim();
+      const newQty = Math.max(0, parseInt(document.getElementById('edit-print-qty').value, 10) || 0);
+      if (!newName) return;
+
+      // Atualiza nome e estoque da estampa
+      printItem.name = newName;
+      printItem.qty = newQty;
+
+      // Se houver duplicata com o novo nome, mescla quantidades e remove duplicata
+      const dupIdx = state.prints.findIndex((p, i) => i !== idx && p.name.toLowerCase() === newName.toLowerCase());
+      if (dupIdx !== -1) {
+        state.prints[dupIdx].qty += newQty;
+        state.prints.splice(idx, 1);
+      }
+
+      // Atualiza pedidos, pronta entrega e foto customizada vinculados ao nome antigo
+      if (oldName.toLowerCase() !== newName.toLowerCase()) {
+        state.orders.forEach(o => {
+          if (o.print.toLowerCase() === oldName.toLowerCase()) o.print = newName;
+        });
+        (state.prontaEntrega || []).forEach(pe => {
+          if (pe.print.toLowerCase() === oldName.toLowerCase()) pe.print = newName;
+        });
+        if (state.customPhotos && state.customPhotos[oldName]) {
+          state.customPhotos[newName] = state.customPhotos[oldName];
+          delete state.customPhotos[oldName];
+        }
+      }
+
+      closeModal();
+      saveState();
+      showToast(`Estampa "${newName}" atualizada!`);
+    }
+
+    function deletePrintFromCatalog(idx) {
+      const printItem = state.prints[idx];
+      if (!printItem) return;
+      const removedName = printItem.name;
+      state.prints.splice(idx, 1);
+      closeModal();
+      saveState();
+      showToast(`Estampa "${removedName}" removida do catálogo.`, 'warn');
     }
 
     // =========================================================================
@@ -1976,10 +2042,10 @@
               <select id="ord-model" onchange="updateOrderSizeOptions('ord')" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm text-white">
                 <option value="Oversized">Oversized</option>
                 <option value="Infantil">Infantil</option>
-              </select>
-            </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <input type="hidden" id="ord-model" value="Oversized" />
             <div>
-              <label class="block text-xs font-mono text-zinc-400 mb-1">COR</label>
+              <label class="block text-xs font-mono text-zinc-400 mb-1">COR (OVERSIZED)</label>
               <select id="ord-color" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm text-white">
                 ${colorOptions}
               </select>
@@ -2079,7 +2145,7 @@
       if (!o) return;
       const colors = [...new Set(state.shirts.map(s => s.color))];
       const colorOptions = colors.map(c => `<option value="${escapeHtml(c)}" ${o.color === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
-      const sizes = o.model === 'Infantil' ? ['6A', '8A', '10A', '12A'] : ['P', 'M', 'G', 'GG'];
+      const sizes = ['P', 'M', 'G', 'GG'];
       const sizeOptions = sizes.map(sz => `<option value="${sz}" ${o.size === sz ? 'selected' : ''}>${sz}</option>`).join('');
 
       openModal(`
@@ -2096,16 +2162,10 @@
             <label class="block text-xs font-mono text-zinc-400 mb-1">ESTAMPA</label>
             <input type="text" id="edit-print" value="${escapeHtml(o.print)}" required class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white" />
           </div>
-          <div class="grid grid-cols-3 gap-2.5">
+          <div class="grid grid-cols-2 gap-2.5">
+            <input type="hidden" id="edit-model" value="Oversized" />
             <div>
-              <label class="block text-xs font-mono text-zinc-400 mb-1">MODELO</label>
-              <select id="edit-model" onchange="updateOrderSizeOptions('edit')" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm text-white">
-                <option value="Oversized" ${o.model === 'Oversized' ? 'selected' : ''}>Oversized</option>
-                <option value="Infantil" ${o.model === 'Infantil' ? 'selected' : ''}>Infantil</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-mono text-zinc-400 mb-1">COR</label>
+              <label class="block text-xs font-mono text-zinc-400 mb-1">COR (OVERSIZED)</label>
               <select id="edit-color" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm text-white">
                 ${colorOptions}
               </select>
@@ -2204,21 +2264,18 @@
         </div>
 
         <form onsubmit="saveSettingsForm(event)" class="mt-4 space-y-3.5">
-          <div class="grid grid-cols-2 gap-3">
+          <input type="hidden" id="cfg-inf" value="${state.settings.costInfantil}" />
+          <div class="grid grid-cols-3 gap-3">
             <div>
-              <label class="block text-[11px] font-mono text-zinc-400 mb-1">CUSTO OVERSIZED (R$)</label>
+              <label class="block text-[11px] font-mono text-zinc-400 mb-1">CUSTO OVERSIZED</label>
               <input type="number" step="0.01" id="cfg-ov" value="${state.settings.costOversized}" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono text-white" />
             </div>
             <div>
-              <label class="block text-[11px] font-mono text-zinc-400 mb-1">CUSTO INFANTIL (R$)</label>
-              <input type="number" step="0.01" id="cfg-inf" value="${state.settings.costInfantil}" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono text-white" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-mono text-zinc-400 mb-1">CUSTO DTF UNIT. (R$)</label>
+              <label class="block text-[11px] font-mono text-zinc-400 mb-1">CUSTO DTF UNIT.</label>
               <input type="number" step="0.01" id="cfg-dtf" value="${state.settings.costDtf}" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono text-white" />
             </div>
             <div>
-              <label class="block text-[11px] font-mono text-zinc-400 mb-1">PREÇO VENDA PADRÃO</label>
+              <label class="block text-[11px] font-mono text-zinc-400 mb-1">PREÇO PADRÃO</label>
               <input type="number" step="0.01" id="cfg-sale" value="${state.settings.defaultSalePrice}" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono text-white" />
             </div>
           </div>
@@ -2439,6 +2496,9 @@
       submitNewShirtColor,
       openAddPrintModal,
       submitNewPrint,
+      openEditPrintModal,
+      submitEditPrint,
+      deletePrintFromCatalog,
       updateShirtQty,
       updatePrintQty,
       exportFinanceJSON,
