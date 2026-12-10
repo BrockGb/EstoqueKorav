@@ -1,0 +1,1784 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KORAV // Production & Finance OS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            korav: {
+              bg: '#09090b',
+              card: '#18181b',
+              cardHover: '#202024',
+              border: '#27272a',
+              emerald: '#10b981',
+              amber: '#f59e0b',
+              red: '#ef4444',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row pb-20 lg:pb-0">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-4 right-4 z-50 hidden transform transition-all duration-300 max-w-sm w-full px-4">
+    <div id="toast-inner" class="bg-zinc-900 border border-zinc-700 text-zinc-100 px-4 py-3 rounded-lg shadow-2xl flex items-center gap-3">
+      <span id="toast-icon" class="text-emerald-400">●</span>
+      <span id="toast-msg" class="text-sm font-medium">Ação concluída</span>
+    </div>
+  </div>
+
+  <!-- Modal Container -->
+  <div id="modal-backdrop" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-40 hidden flex items-center justify-center p-4">
+    <div id="modal-content" class="bg-[#18181b] border border-[#27272a] rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl p-5">
+      <!-- Dynamic modal content -->
+    </div>
+  </div>
+
+  <!-- DESKTOP SIDEBAR -->
+  <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-[#0d0d10] border-r border-[#27272a] z-30">
+    <div class="p-6 border-b border-[#27272a] flex items-center justify-between">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 bg-emerald-500 rounded-xs inline-block"></span>
+          <h1 class="text-xl font-extrabold tracking-widest uppercase">KORAV</h1>
+        </div>
+        <p class="text-[11px] font-mono text-zinc-500 mt-1">PROD // STOCK // FIN OS</p>
+      </div>
+      <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-400">v2.6</span>
+    </div>
+
+    <nav class="flex-1 p-4 space-y-1.5" id="desktop-nav">
+      <button onclick="switchTab('producao')" data-tab="producao" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors">
+        <span class="flex items-center gap-3">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+          Fila de Produção
+        </span>
+        <span id="badge-pendentes-desk" class="font-mono text-xs px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400">9</span>
+      </button>
+
+      <button onclick="switchTab('compras')" data-tab="compras" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors">
+        <span class="flex items-center gap-3">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+          Lista de Compras
+        </span>
+        <span id="badge-compras-desk" class="font-mono text-xs px-2 py-0.5 rounded-full bg-red-500/20 text-red-400">!</span>
+      </button>
+
+      <button onclick="switchTab('estoque')" data-tab="estoque" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors">
+        <span class="flex items-center gap-3">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+          Estoque Físico
+        </span>
+        <span id="badge-estoque-desk" class="font-mono text-xs text-zinc-500">30</span>
+      </button>
+
+      <button onclick="switchTab('financeiro')" data-tab="financeiro" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors">
+        <span class="flex items-center gap-3">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          Financeiro & Clientes
+        </span>
+        <span id="badge-devedores-desk" class="font-mono text-xs px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400">0</span>
+      </button>
+
+      <button onclick="switchTab('historico')" data-tab="historico" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors">
+        <span class="flex items-center gap-3">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          Histórico Entregues
+        </span>
+        <span id="badge-historico-desk" class="font-mono text-xs text-zinc-500">56</span>
+      </button>
+    </nav>
+
+    <div class="p-4 border-t border-[#27272a] space-y-2">
+      <button onclick="openSettingsModal()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-300 transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        Custos & Sync JSON
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="flex-1 lg:pl-64 min-h-screen flex flex-col">
+    
+    <!-- TOP HEADER (Mobile & Desktop) -->
+    <header class="sticky top-0 z-20 bg-[#09090b]/90 backdrop-blur-md border-b border-[#27272a] px-4 py-3 lg:px-8 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 lg:hidden">
+        <span class="w-2.5 h-2.5 bg-emerald-500 rounded-xs"></span>
+        <span class="font-extrabold tracking-widest text-base">KORAV</span>
+      </div>
+      <div class="hidden lg:block">
+        <h2 id="page-title" class="text-lg font-bold tracking-tight">Fila de Produção & Pedidos Ativos</h2>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="openSettingsModal()" class="lg:hidden p-2 rounded-lg bg-[#18181b] border border-[#27272a] text-zinc-300" title="Sincronizar / Custos">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+        </button>
+        <button onclick="openNewOrderModal()" class="flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs sm:text-sm px-3.5 py-2 rounded-lg transition shadow-lg shadow-emerald-500/10">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4"/></svg>
+          <span>Novo Pedido</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- KPI STRIP -->
+    <section class="px-4 pt-4 lg:px-8 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3" id="kpi-container">
+      <!-- Rendered via JS -->
+    </section>
+
+    <!-- DYNAMIC VIEW CONTAINER -->
+    <section id="view-container" class="p-4 lg:p-8 flex-1">
+      <!-- Rendered via JS -->
+    </section>
+
+  </main>
+
+  <!-- MOBILE BOTTOM NAVIGATION -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-[#0d0d10]/95 backdrop-blur-md border-t border-[#27272a] z-30 grid grid-cols-5 h-16 px-1">
+    <button onclick="switchTab('producao')" data-tab="producao" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-[10px] font-medium relative">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+      <span>Produção</span>
+      <span id="badge-pendentes-mob" class="absolute top-1.5 right-3 w-4 h-4 rounded-full bg-amber-500 text-zinc-950 font-mono font-bold text-[9px] flex items-center justify-center">9</span>
+    </button>
+
+    <button onclick="switchTab('compras')" data-tab="compras" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-[10px] font-medium relative">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+      <span>Compras</span>
+      <span id="badge-compras-mob" class="absolute top-1.5 right-3 w-4 h-4 rounded-full bg-red-500 text-white font-mono font-bold text-[9px] flex items-center justify-center">!</span>
+    </button>
+
+    <button onclick="switchTab('estoque')" data-tab="estoque" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-[10px] font-medium">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+      <span>Estoque</span>
+    </button>
+
+    <button onclick="switchTab('financeiro')" data-tab="financeiro" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-[10px] font-medium relative">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <span>Financeiro</span>
+    </button>
+
+    <button onclick="switchTab('historico')" data-tab="historico" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-[10px] font-medium">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <span>Histórico</span>
+    </button>
+  </nav>
+
+  <script>
+    // =========================================================================
+    // 1. DADOS INICIAIS REAIS DA PLANILHA 'ESTOQUE.xlsx' (KORAV)
+    // =========================================================================
+    const STORAGE_KEY = 'korav_os_v1_data';
+
+    function getDefaultData() {
+      return {
+        settings: {
+          costOversized: 50.00,
+          costInfantil: 18.99,
+          costDtf: 12.00,
+          defaultSalePrice: 129.90,
+          safetyStockPerSize: 0
+        },
+        // Estoque de Camisetas Lisas
+        shirts: [
+          { id: 'ov-preto', model: 'Oversized', color: 'Preto', sizes: { P: 5, M: 2, G: 3, GG: 1 } },
+          { id: 'ov-offwhite', model: 'Oversized', color: 'Off-White', sizes: { P: 4, M: 3, G: 5, GG: 0 } },
+          { id: 'ov-verde', model: 'Oversized', color: 'Verde', sizes: { P: 2, M: 1, G: 0, GG: 0 } },
+          { id: 'ov-marrom', model: 'Oversized', color: 'Marrom', sizes: { P: 1, M: 1, G: 1, GG: 0 } },
+          { id: 'inf-preto', model: 'Infantil', color: 'Preto', sizes: { '6A': 0, '8A': 0, '10A': 0, '12A': 0 } },
+          { id: 'inf-offwhite', model: 'Infantil', color: 'Off-White', sizes: { '6A': 0, '8A': 0, '10A': 1, '12A': 0 } }
+        ],
+        // Estoque de Estampas (Transfers DTF)
+        prints: [
+          { name: 'Rebellion', qty: 1 },
+          { name: 'Mystique', qty: 1 },
+          { name: 'Soulles', qty: 1 },
+          { name: 'Bellator', qty: 0 },
+          { name: 'Sthenos', qty: 0 },
+          { name: 'Virtual Muse', qty: 0 },
+          { name: 'Idol', qty: 0 },
+          { name: 'Synthesis', qty: 0 },
+          { name: 'Vandal', qty: 0 },
+          { name: 'Essentials', qty: 0 },
+          { name: 'Logo Branco', qty: 0 },
+          { name: 'Logo Verde', qty: 0 },
+          { name: 'Medusa', qty: 0 },
+          { name: 'Anjo', qty: 0 },
+          { name: 'Throne', qty: 0 },
+          { name: 'Hell', qty: 0 },
+          { name: 'Doom', qty: 0 },
+          { name: 'Fenix', qty: 0 }
+        ],
+        // 65 Pedidos Reais da Planilha (9 Pendentes + 56 Concluídos)
+        orders: [
+          // --- 9 PENDENTES DE PRODUÇÃO (Consomem Estoque Atual em Ordem de Fila) ---
+          { id: 1, client: 'Douglas', model: 'Oversized', color: 'Off-White', size: 'M', print: 'Essentials', prodStatus: 'pending', payStatus: 'pending', price: 129.90, paidAmount: 0, date: '2026-12-08', notes: 'Fila #1' },
+          { id: 2, client: 'Babi', model: 'Oversized', color: 'Off-White', size: 'P', print: 'Sthenos', prodStatus: 'pending', payStatus: 'pending', price: 129.90, paidAmount: 0, date: '2026-12-08', notes: '' },
+          { id: 3, client: 'Carol', model: 'Oversized', color: 'Off-White', size: 'P', print: 'Virtual Muse', prodStatus: 'pending', payStatus: 'pending', price: 129.90, paidAmount: 0, date: '2026-12-08', notes: '' },
+          { id: 4, client: 'Daniel', model: 'Oversized', color: 'Off-White', size: 'M', print: 'Essentials', prodStatus: 'pending', payStatus: 'pending', price: 129.90, paidAmount: 0, date: '2026-12-09', notes: '' },
+          { id: 5, client: 'Adolfo', model: 'Oversized', color: 'Off-White', size: 'GG', print: 'Essentials', prodStatus: 'pending', payStatus: 'pending', price: 129.90, paidAmount: 0, date: '2026-12-09', notes: '' },
+          { id: 6, client: 'Renata', model: 'Oversized', color: 'Preto', size: 'M', print: 'Rebellion', prodStatus: 'pending', payStatus: 'pending', price: 129.90, paidAmount: 0, date: '2026-12-09', notes: '' },
+          { id: 7, client: 'Leo', model: 'Oversized', color: 'Off-White', size: 'G', print: 'Hell', prodStatus: 'pending', payStatus: 'pending', price: 129.90, paidAmount: 0, date: '2026-12-09', notes: '' },
+          { id: 8, client: 'Fernando', model: 'Oversized', color: 'Off-White', size: 'G', print: 'Synthesis', prodStatus: 'pending', payStatus: 'pending', price: 129.90, paidAmount: 0, date: '2026-12-10', notes: '' },
+          { id: 9, client: 'Fernando', model: 'Oversized', color: 'Preto', size: 'G', print: 'Rebellion', prodStatus: 'pending', payStatus: 'pending', price: 129.90, paidAmount: 0, date: '2026-12-10', notes: '' },
+
+          // --- 56 CONCLUÍDOS / ENTREGUES DA PLANILHA (40 lista principal + 16 lista anterior) ---
+          { id: 10, client: 'Bruna', model: 'Oversized', color: 'Off-White', size: 'P', print: 'Sthenos', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-15', notes: '' },
+          { id: 11, client: 'Matheus', model: 'Oversized', color: 'Off-White', size: 'M', print: 'Soulles', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-15', notes: '' },
+          { id: 12, client: 'Gustavo', model: 'Oversized', color: 'Preto', size: 'P', print: 'Bellator', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-15', notes: '' },
+          { id: 13, client: 'Letícia', model: 'Oversized', color: 'Off-White', size: 'M', print: 'Mystique', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-16', notes: '' },
+          { id: 14, client: 'Veve', model: 'Oversized', color: 'Preto', size: 'M', print: 'Vandal', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-16', notes: '' },
+          { id: 15, client: 'Jhon', model: 'Oversized', color: 'Preto', size: 'M', print: 'Bellator', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-16', notes: '' },
+          { id: 16, client: 'Matheus', model: 'Oversized', color: 'Preto', size: 'M', print: 'Essentials', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-17', notes: '' },
+          { id: 17, client: 'Letícia', model: 'Oversized', color: 'Preto', size: 'M', print: 'Bellator', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-17', notes: '' },
+          { id: 18, client: 'Douglas', model: 'Oversized', color: 'Off-White', size: 'P', print: 'Essentials', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-18', notes: '' },
+          { id: 19, client: 'Quesia', model: 'Oversized', color: 'Off-White', size: 'M', print: 'Mystique', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-18', notes: '' },
+          { id: 20, client: 'Gustavo', model: 'Oversized', color: 'Off-White', size: 'P', print: 'Essentials', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-19', notes: '' },
+          { id: 21, client: 'Rafael', model: 'Oversized', color: 'Preto', size: 'G', print: 'Vandal', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-19', notes: '' },
+          { id: 22, client: 'Lizia', model: 'Oversized', color: 'Off-White', size: 'P', print: 'Sthenos', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-20', notes: '' },
+          { id: 23, client: 'Rafael', model: 'Oversized', color: 'Off-White', size: 'M', print: 'Essentials', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-20', notes: '' },
+          { id: 24, client: 'Cliente SP', model: 'Oversized', color: 'Preto', size: 'G', print: 'Vandal', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-21', notes: '' },
+          { id: 25, client: 'Cliente SP', model: 'Oversized', color: 'Off-White', size: 'G', print: 'Soulles', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-21', notes: '' },
+          { id: 26, client: 'Bruno', model: 'Oversized', color: 'Preto', size: 'M', print: 'Idol', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-22', notes: '' },
+          { id: 27, client: 'Tales', model: 'Oversized', color: 'Preto', size: 'M', print: 'Idol', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-22', notes: '' },
+          { id: 28, client: 'Yhuri', model: 'Oversized', color: 'Preto', size: 'P', print: 'Logo Branco', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-23', notes: '' },
+          { id: 29, client: 'Giovana', model: 'Oversized', color: 'Marrom', size: 'P', print: 'Logo Branco', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-23', notes: '' },
+          { id: 30, client: 'Carol', model: 'Oversized', color: 'Marrom', size: 'M', print: 'Medusa', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-24', notes: '' },
+          { id: 31, client: 'Lizia', model: 'Oversized', color: 'Verde', size: 'P', print: 'Anjo', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-24', notes: '' },
+          { id: 32, client: 'Flávio', model: 'Oversized', color: 'Verde', size: 'G', print: 'Logo Verde', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-25', notes: '' },
+          { id: 33, client: 'Flávio', model: 'Oversized', color: 'Marrom', size: 'G', print: 'Logo Branco', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-25', notes: '' },
+          { id: 34, client: 'Jon', model: 'Oversized', color: 'Off-White', size: 'M', print: 'Medusa', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-26', notes: '' },
+          { id: 35, client: 'Bea', model: 'Oversized', color: 'Marrom', size: 'P', print: 'Logo Branco', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-26', notes: '' },
+          { id: 36, client: 'Vitor', model: 'Oversized', color: 'Marrom', size: 'G', print: 'Logo Branco', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-27', notes: '' },
+          { id: 37, client: 'Adolfo', model: 'Oversized', color: 'Off-White', size: 'G', print: 'Medusa', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-27', notes: '' },
+          { id: 38, client: 'Adolfo', model: 'Oversized', color: 'Verde', size: 'G', print: 'Rebellion', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-28', notes: '' },
+          { id: 39, client: 'Adonai', model: 'Oversized', color: 'Verde', size: 'G', print: 'Rebellion', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-28', notes: '' },
+          { id: 40, client: 'Daniel', model: 'Oversized', color: 'Verde', size: 'M', print: 'Sthenos', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-29', notes: '' },
+          { id: 41, client: 'Achiles', model: 'Oversized', color: 'Preto', size: 'G', print: 'Bellator', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-29', notes: '' },
+          { id: 42, client: 'Achiles', model: 'Oversized', color: 'Preto', size: 'G', print: 'Rebellion', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-30', notes: '' },
+          { id: 43, client: 'Gustavo', model: 'Oversized', color: 'Off-White', size: 'P', print: 'Sthenos', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-30', notes: '' },
+          { id: 44, client: 'Flávio', model: 'Oversized', color: 'Preto', size: 'GG', print: 'Essentials', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-12-01', notes: '' },
+          { id: 45, client: 'Adolfo', model: 'Oversized', color: 'Off-White', size: 'GG', print: 'Medusa', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-12-01', notes: '' },
+          { id: 46, client: 'Adolfo', model: 'Oversized', color: 'Verde', size: 'G', print: 'Rebellion', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-12-02', notes: '' },
+          { id: 47, client: 'Benedict', model: 'Oversized', color: 'Preto', size: 'GG', print: 'Vandal', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-12-02', notes: '' },
+          { id: 48, client: 'Luan', model: 'Oversized', color: 'Preto', size: 'M', print: 'Bellator', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-12-03', notes: '' },
+          { id: 49, client: 'Fernando', model: 'Oversized', color: 'Preto', size: 'G', print: 'Idol', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-12-03', notes: '' },
+
+          // --- 16 ITENS DO LOTE ANTERIOR ('ok' na planilha) ---
+          { id: 50, client: 'Gustavo', model: 'Oversized', color: 'Preto', size: 'P', print: 'Throne', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-01', notes: 'Lote anterior (1/2)' },
+          { id: 51, client: 'Gustavo', model: 'Oversized', color: 'Preto', size: 'P', print: 'Throne', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-01', notes: 'Lote anterior (2/2)' },
+          { id: 52, client: 'Yhuri', model: 'Oversized', color: 'Preto', size: 'P', print: 'Throne', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-02', notes: 'Lote anterior' },
+          { id: 53, client: 'Douglas', model: 'Oversized', color: 'Off-White', size: 'M', print: 'Hell', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-02', notes: 'Lote anterior' },
+          { id: 54, client: 'Alexandre', model: 'Oversized', color: 'Off-White', size: 'G', print: 'Hell', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-03', notes: 'Lote anterior' },
+          { id: 55, client: 'Robert', model: 'Oversized', color: 'Preto', size: 'GG', print: 'Doom', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-03', notes: 'Lote anterior' },
+          { id: 56, client: 'Robert', model: 'Oversized', color: 'Off-White', size: 'M', print: 'Hell', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-04', notes: 'Lote anterior' },
+          { id: 57, client: 'Bruno', model: 'Oversized', color: 'Off-White', size: 'GG', print: 'Hell', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-04', notes: 'Lote anterior' },
+          { id: 58, client: 'Eu (Uso Próprio)', model: 'Oversized', color: 'Off-White', size: 'G', print: 'Hell', prodStatus: 'done', payStatus: 'free', price: 0, paidAmount: 0, date: '2026-11-05', notes: 'Uso Próprio / Cortesia' },
+          { id: 59, client: 'Eu (Uso Próprio)', model: 'Oversized', color: 'Preto', size: 'G', print: 'Throne', prodStatus: 'done', payStatus: 'free', price: 0, paidAmount: 0, date: '2026-11-05', notes: 'Uso Próprio / Cortesia' },
+          { id: 60, client: 'Achiles', model: 'Oversized', color: 'Preto', size: 'G', print: 'Throne', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-06', notes: 'Lote anterior' },
+          { id: 61, client: 'Luiz', model: 'Oversized', color: 'Off-White', size: 'P', print: 'Sthenos', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-06', notes: 'Lote anterior' },
+          { id: 62, client: 'Renata', model: 'Oversized', color: 'Preto', size: 'M', print: 'Bellator', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-07', notes: 'Lote anterior' },
+          { id: 63, client: 'Bruno', model: 'Oversized', color: 'Preto', size: 'P', print: 'Doom', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-07', notes: 'Lote anterior' },
+          { id: 64, client: 'Ane', model: 'Oversized', color: 'Off-White', size: 'P', print: 'Fenix', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-08', notes: 'Lote anterior' },
+          { id: 65, client: 'Lizia', model: 'Oversized', color: 'Off-White', size: 'P', print: 'Fenix', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-08', notes: 'Lote anterior' },
+          { id: 66, client: 'Bruno', model: 'Oversized', color: 'Preto', size: 'G', print: 'Throne', prodStatus: 'done', payStatus: 'paid', price: 129.90, paidAmount: 129.90, date: '2026-11-09', notes: 'Lote anterior' }
+        ]
+      };
+    }
+
+    // Estado Global
+    let state = loadState();
+    let currentTab = 'producao';
+    let prodFilter = 'all'; // all, ready, missing
+    let finFilter = 'all'; // all, pending, paid
+    let histSearch = '';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const def = getDefaultData();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(def));
+          return def;
+        }
+        return JSON.parse(raw);
+      } catch (e) {
+        return getDefaultData();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+    }
+
+    // =========================================================================
+    // 2. MOTOR DE INTELIGÊNCIA DE ESTOQUE & LISTA DE COMPRAS
+    // =========================================================================
+    function analyzeProduction() {
+      // Clonar estoque disponível para simular alocação sequencial na fila
+      const availShirts = {};
+      state.shirts.forEach(s => {
+        Object.entries(s.sizes).forEach(([sz, qty]) => {
+          availShirts[`${s.model}|${s.color}|${sz}`] = qty;
+        });
+      });
+
+      const availPrints = {};
+      state.prints.forEach(p => {
+        availPrints[p.name] = p.qty;
+      });
+
+      // Contadores de demanda total dos pedidos pendentes
+      const demandShirts = {};
+      const demandPrints = {};
+
+      const pendingOrders = state.orders.filter(o => o.prodStatus === 'pending');
+
+      const enrichedPending = pendingOrders.map(order => {
+        const shirtKey = `${order.model}|${order.color}|${order.size}`;
+        demandShirts[shirtKey] = (demandShirts[shirtKey] || 0) + 1;
+        demandPrints[order.print] = (demandPrints[order.print] || 0) + 1;
+
+        let hasShirt = false;
+        if ((availShirts[shirtKey] || 0) > 0) {
+          availShirts[shirtKey]--;
+          hasShirt = true;
+        }
+
+        let hasPrint = false;
+        if ((availPrints[order.print] || 0) > 0) {
+          availPrints[order.print]--;
+          hasPrint = true;
+        }
+
+        return {
+          ...order,
+          hasShirt,
+          hasPrint,
+          isReady: hasShirt && hasPrint
+        };
+      });
+
+      // Calcular déficit de Camisas Lisas (considerando estoque de segurança se configurado)
+      const safety = Number(state.settings.safetyStockPerSize) || 0;
+      const shirtsToBuy = [];
+
+      // Verificar todas as grades existentes + eventuais pedidos fora da grade
+      const checkedShirtKeys = new Set();
+      state.shirts.forEach(s => {
+        Object.entries(s.sizes).forEach(([sz, stockQty]) => {
+          const key = `${s.model}|${s.color}|${sz}`;
+          checkedShirtKeys.add(key);
+          const neededForOrders = demandShirts[key] || 0;
+          const target = neededForOrders + safety;
+          const deficit = Math.max(0, target - stockQty);
+          if (deficit > 0) {
+            const unitCost = s.model === 'Infantil' ? state.settings.costInfantil : state.settings.costOversized;
+            shirtsToBuy.push({
+              shirtId: s.id,
+              model: s.model,
+              color: s.color,
+              size: sz,
+              inStock: stockQty,
+              needed: neededForOrders,
+              deficit,
+              unitCost,
+              totalCost: deficit * unitCost
+            });
+          }
+        });
+      });
+
+      // Caso algum pedido peça cor/tamanho ainda não cadastrado no estoque
+      Object.entries(demandShirts).forEach(([key, needed]) => {
+        if (!checkedShirtKeys.has(key)) {
+          const [model, color, size] = key.split('|');
+          const unitCost = model === 'Infantil' ? state.settings.costInfantil : state.settings.costOversized;
+          shirtsToBuy.push({
+            shirtId: null,
+            model,
+            color,
+            size,
+            inStock: 0,
+            needed,
+            deficit: needed + safety,
+            unitCost,
+            totalCost: (needed + safety) * unitCost
+          });
+        }
+      });
+
+      // Calcular déficit de Estampas DTF
+      const printsToBuy = [];
+      const checkedPrints = new Set();
+      state.prints.forEach(p => {
+        checkedPrints.add(p.name);
+        const needed = demandPrints[p.name] || 0;
+        const deficit = Math.max(0, needed - p.qty);
+        if (deficit > 0) {
+          printsToBuy.push({
+            name: p.name,
+            inStock: p.qty,
+            needed,
+            deficit,
+            unitCost: state.settings.costDtf,
+            totalCost: deficit * state.settings.costDtf
+          });
+        }
+      });
+
+      Object.entries(demandPrints).forEach(([name, needed]) => {
+        if (!checkedPrints.has(name)) {
+          printsToBuy.push({
+            name,
+            inStock: 0,
+            needed,
+            deficit: needed,
+            unitCost: state.settings.costDtf,
+            totalCost: needed * state.settings.costDtf
+          });
+        }
+      });
+
+      return {
+        enrichedPending,
+        shirtsToBuy,
+        printsToBuy,
+        totalShirtsDeficit: shirtsToBuy.reduce((acc, i) => acc + i.deficit, 0),
+        totalPrintsDeficit: printsToBuy.reduce((acc, i) => acc + i.deficit, 0),
+        totalShoppingCost: shirtsToBuy.reduce((acc, i) => acc + i.totalCost, 0) + printsToBuy.reduce((acc, i) => acc + i.totalCost, 0)
+      };
+    }
+
+    function calculateFinance() {
+      let received = 0;
+      let receivable = 0;
+      let totalRevenue = 0;
+      let totalProdCost = 0;
+
+      state.orders.forEach(o => {
+        if (o.payStatus === 'free') {
+          const itemCost = (o.model === 'Infantil' ? state.settings.costInfantil : state.settings.costOversized) + state.settings.costDtf;
+          totalProdCost += itemCost;
+          return;
+        }
+        const price = Number(o.price) || 0;
+        const paid = o.payStatus === 'paid' ? price : (Number(o.paidAmount) || 0);
+        received += paid;
+        receivable += Math.max(0, price - paid);
+        totalRevenue += price;
+        const itemCost = (o.model === 'Infantil' ? state.settings.costInfantil : state.settings.costOversized) + state.settings.costDtf;
+        totalProdCost += itemCost;
+      });
+
+      // Valor imobilizado no estoque atual
+      let stockShirtsValue = 0;
+      let totalShirtsCount = 0;
+      state.shirts.forEach(s => {
+        const unit = s.model === 'Infantil' ? state.settings.costInfantil : state.settings.costOversized;
+        Object.values(s.sizes).forEach(q => {
+          stockShirtsValue += q * unit;
+          totalShirtsCount += q;
+        });
+      });
+
+      let stockPrintsValue = 0;
+      let totalPrintsCount = 0;
+      state.prints.forEach(p => {
+        stockPrintsValue += p.qty * state.settings.costDtf;
+        totalPrintsCount += p.qty;
+      });
+
+      return {
+        received,
+        receivable,
+        totalRevenue,
+        projectedProfit: totalRevenue - totalProdCost,
+        stockValue: stockShirtsValue + stockPrintsValue,
+        totalShirtsCount,
+        totalPrintsCount
+      };
+    }
+
+    // =========================================================================
+    // 3. FORMATAÇÃO & HELPERS
+    // =========================================================================
+    function formatBRL(val) {
+      return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function showToast(msg, type = 'success') {
+      const toast = document.getElementById('toast');
+      const icon = document.getElementById('toast-icon');
+      const text = document.getElementById('toast-msg');
+      text.textContent = msg;
+      icon.className = type === 'error' ? 'text-red-400' : type === 'warn' ? 'text-amber-400' : 'text-emerald-400';
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+    }
+
+    function copyTextFallback(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // 4. RENDERIZAÇÃO PRINCIPAL & KPIs
+    // =========================================================================
+    function switchTab(tab) {
+      currentTab = tab;
+      const titles = {
+        producao: 'Fila de Produção & Pedidos Ativos',
+        compras: 'Lista de Compras Automática (Déficit)',
+        estoque: 'Controle de Estoque Físico',
+        financeiro: 'Financeiro & Contas a Receber',
+        historico: 'Histórico de Pedidos Entregues'
+      };
+      document.getElementById('page-title').textContent = titles[tab] || 'KORAV OS';
+      renderAll();
+    }
+
+    function renderAll() {
+      const analysis = analyzeProduction();
+      const fin = calculateFinance();
+
+      // Atualizar Badges de Navegação
+      const pendingCount = analysis.enrichedPending.length;
+      const shoppingAlerts = analysis.totalShirtsDeficit + analysis.totalPrintsDeficit;
+      const debtorsCount = state.orders.filter(o => o.payStatus !== 'paid' && o.payStatus !== 'free').length;
+      const doneCount = state.orders.filter(o => o.prodStatus === 'done').length;
+
+      document.getElementById('badge-pendentes-desk').textContent = pendingCount;
+      document.getElementById('badge-pendentes-mob').textContent = pendingCount;
+      document.getElementById('badge-compras-desk').textContent = shoppingAlerts > 0 ? shoppingAlerts : 'OK';
+      document.getElementById('badge-compras-desk').className = shoppingAlerts > 0
+        ? 'font-mono text-xs px-2 py-0.5 rounded-full bg-red-500/20 text-red-400'
+        : 'font-mono text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400';
+      document.getElementById('badge-compras-mob').textContent = shoppingAlerts;
+      document.getElementById('badge-compras-mob').classList.toggle('hidden', shoppingAlerts === 0);
+      document.getElementById('badge-estoque-desk').textContent = `${fin.totalShirtsCount}c / ${fin.totalPrintsCount}e`;
+      document.getElementById('badge-devedores-desk').textContent = debtorsCount;
+      document.getElementById('badge-historico-desk').textContent = doneCount;
+
+      // Estilo ativo nos botões de navegação
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === currentTab;
+        btn.className = `nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+          active ? 'bg-zinc-800/90 text-white border border-zinc-700' : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900'
+        }`;
+      });
+      document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === currentTab;
+        btn.className = `mob-nav-btn flex flex-col items-center justify-center gap-1 text-[10px] font-medium relative ${
+          active ? 'text-emerald-400' : 'text-zinc-500'
+        }`;
+      });
+
+      // Render KPIs
+      document.getElementById('kpi-container').innerHTML = `
+        <div class="bg-[#18181b] border border-[#27272a] rounded-xl p-3.5">
+          <div class="text-[11px] font-mono uppercase text-zinc-400 flex items-center justify-between">
+            <span>Recebido (Pago)</span>
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          </div>
+          <div class="text-lg sm:text-xl font-bold font-mono-num text-emerald-400 mt-1">${formatBRL(fin.received)}</div>
+        </div>
+
+        <div class="bg-[#18181b] border border-[#27272a] rounded-xl p-3.5">
+          <div class="text-[11px] font-mono uppercase text-zinc-400 flex items-center justify-between">
+            <span>A Receber (${debtorsCount})</span>
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          </div>
+          <div class="text-lg sm:text-xl font-bold font-mono-num text-amber-400 mt-1">${formatBRL(fin.receivable)}</div>
+        </div>
+
+        <div class="bg-[#18181b] border border-[#27272a] rounded-xl p-3.5">
+          <div class="text-[11px] font-mono uppercase text-zinc-400">Estoque Imobilizado</div>
+          <div class="text-lg sm:text-xl font-bold font-mono-num text-zinc-100 mt-1">${formatBRL(fin.stockValue)}</div>
+          <div class="text-[10px] font-mono text-zinc-500 mt-0.5">${fin.totalShirtsCount} camisas · ${fin.totalPrintsCount} DTFs</div>
+        </div>
+
+        <div onclick="switchTab('compras')" class="cursor-pointer bg-[#18181b] hover:border-red-500/50 border ${analysis.totalShoppingCost > 0 ? 'border-red-500/30' : 'border-[#27272a]'} rounded-xl p-3.5 transition">
+          <div class="text-[11px] font-mono uppercase text-zinc-400 flex items-center justify-between">
+            <span>Reposição Fila</span>
+            <span class="text-[10px] text-red-400 font-mono">VER →</span>
+          </div>
+          <div class="text-lg sm:text-xl font-bold font-mono-num ${analysis.totalShoppingCost > 0 ? 'text-red-400' : 'text-zinc-300'} mt-1">${formatBRL(analysis.totalShoppingCost)}</div>
+          <div class="text-[10px] font-mono text-zinc-500 mt-0.5">${analysis.totalShirtsDeficit} camisas · ${analysis.totalPrintsDeficit} DTFs</div>
+        </div>
+
+        <div class="col-span-2 sm:col-span-1 bg-[#18181b] border border-[#27272a] rounded-xl p-3.5">
+          <div class="text-[11px] font-mono uppercase text-zinc-400">Lucro Projetado Total</div>
+          <div class="text-lg sm:text-xl font-bold font-mono-num text-zinc-100 mt-1">${formatBRL(fin.projectedProfit)}</div>
+          <div class="text-[10px] font-mono text-zinc-500 mt-0.5">Receita: ${formatBRL(fin.totalRevenue)}</div>
+        </div>
+      `;
+
+      // Render View Ativa
+      const container = document.getElementById('view-container');
+      if (currentTab === 'producao') renderProductionView(container, analysis);
+      else if (currentTab === 'compras') renderShoppingView(container, analysis);
+      else if (currentTab === 'estoque') renderStockView(container);
+      else if (currentTab === 'financeiro') renderFinanceView(container);
+      else if (currentTab === 'historico') renderHistoryView(container);
+    }
+
+    // =========================================================================
+    // 5. ABA 1: FILA DE PRODUÇÃO (PEDIDOS ATIVOS)
+    // =========================================================================
+    function renderProductionView(container, analysis) {
+      const list = analysis.enrichedPending.filter(item => {
+        if (prodFilter === 'ready') return item.isReady;
+        if (prodFilter === 'missing') return !item.isReady;
+        return true;
+      });
+
+      const readyCount = analysis.enrichedPending.filter(i => i.isReady).length;
+      const missingCount = analysis.enrichedPending.length - readyCount;
+
+      container.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            <button onclick="prodFilter='all'; renderAll()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition whitespace-nowrap ${prodFilter === 'all' ? 'bg-zinc-100 text-zinc-950 border-zinc-100' : 'bg-[#18181b] text-zinc-400 border-[#27272a]'}">
+              Todos Pendentes (${analysis.enrichedPending.length})
+            </button>
+            <button onclick="prodFilter='ready'; renderAll()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition whitespace-nowrap ${prodFilter === 'ready' ? 'bg-emerald-500 text-zinc-950 border-emerald-500' : 'bg-[#18181b] text-emerald-400 border-[#27272a]'}">
+              Pronto p/ Prensar (${readyCount})
+            </button>
+            <button onclick="prodFilter='missing'; renderAll()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition whitespace-nowrap ${prodFilter === 'missing' ? 'bg-amber-500 text-zinc-950 border-amber-500' : 'bg-[#18181b] text-amber-400 border-[#27272a]'}">
+              Aguardando Insumo (${missingCount})
+            </button>
+          </div>
+
+          ${missingCount > 0 ? `
+            <button onclick="switchTab('compras')" class="text-xs font-mono bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 px-3 py-2 rounded-lg flex items-center justify-center gap-2 transition">
+              <span>⚠ Faltam ${analysis.totalShirtsDeficit} camisas e ${analysis.totalPrintsDeficit} estampas → Ver Lista de Compras</span>
+            </button>
+          ` : ''}
+        </div>
+
+        ${list.length === 0 ? `
+          <div class="bg-[#18181b] border border-[#27272a] rounded-xl p-10 text-center">
+            <p class="text-zinc-400 text-sm">Nenhum pedido nesta visualização.</p>
+            <button onclick="openNewOrderModal()" class="mt-4 px-4 py-2 bg-emerald-500 text-zinc-950 font-bold text-xs rounded-lg">+ Adicionar Pedido</button>
+          </div>
+        ` : `
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            ${list.map((o, idx) => {
+              const isPaid = o.payStatus === 'paid';
+              const isPartial = o.payStatus === 'partial';
+              const isFree = o.payStatus === 'free';
+              return `
+                <div class="bg-[#18181b] border ${o.isReady ? 'border-emerald-500/40' : 'border-[#27272a]'} rounded-xl p-4 flex flex-col justify-between gap-4 relative">
+                  <div>
+                    <!-- Topo Card -->
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <div class="flex items-center gap-2">
+                          <span class="font-mono text-[11px] text-zinc-500">#${o.id}</span>
+                          <h3 class="font-bold text-base text-white">${o.client}</h3>
+                        </div>
+                        <p class="text-xs text-zinc-400 mt-0.5">${o.model} · <span class="text-zinc-200 font-medium">${o.color}</span> · Tam <span class="font-mono font-bold text-white bg-zinc-800 px-1.5 py-0.5 rounded">${o.size}</span></p>
+                      </div>
+
+                      <span class="font-mono text-[10px] font-bold uppercase px-2 py-1 rounded ${
+                        o.isReady
+                          ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                          : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                      }">
+                        ${o.isReady ? 'PRONTO P/ PRENSAR' : 'AGUARDANDO INSUMO'}
+                      </span>
+                    </div>
+
+                    <!-- Estampa Destaque -->
+                    <div class="mt-3 p-2.5 rounded-lg bg-zinc-900/90 border border-zinc-800/90 flex items-center justify-between">
+                      <div>
+                        <span class="text-[10px] font-mono uppercase text-zinc-500 block">Estampa DTF</span>
+                        <span class="text-sm font-bold text-zinc-100">${o.print}</span>
+                      </div>
+                      <span class="font-mono text-xs font-semibold ${isFree ? 'text-zinc-400' : isPaid ? 'text-emerald-400' : 'text-amber-400'}">
+                        ${isFree ? 'CORTESIA' : formatBRL(o.price)}
+                      </span>
+                    </div>
+
+                    <!-- Badges de Cruzamento de Estoque -->
+                    <div class="mt-3 grid grid-cols-2 gap-2">
+                      <div class="px-2.5 py-1.5 rounded-lg border text-xs flex items-center justify-between ${
+                        o.hasShirt
+                          ? 'bg-emerald-950/30 border-emerald-500/30 text-emerald-300'
+                          : 'bg-red-950/40 border-red-500/40 text-red-300'
+                      }">
+                        <span class="text-[11px]">Camisa Lisa</span>
+                        <span class="font-mono font-bold text-[10px]">${o.hasShirt ? '✓ ESTOQUE' : '✕ COMPRAR'}</span>
+                      </div>
+
+                      <div class="px-2.5 py-1.5 rounded-lg border text-xs flex items-center justify-between ${
+                        o.hasPrint
+                          ? 'bg-emerald-950/30 border-emerald-500/30 text-emerald-300'
+                          : 'bg-red-950/40 border-red-500/40 text-red-300'
+                      }">
+                        <span class="text-[11px]">Transfer DTF</span>
+                        <span class="font-mono font-bold text-[10px]">${o.hasPrint ? '✓ ESTOQUE' : '✕ IMPRIMIR'}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Ações do Pedido -->
+                  <div class="pt-3 border-t border-zinc-800/80 flex items-center justify-between gap-2">
+                    <button onclick="cycleOrderPayment(${o.id})" class="px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-semibold border transition ${
+                      isFree ? 'bg-zinc-800 border-zinc-700 text-zinc-400' :
+                      isPaid ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400' :
+                      isPartial ? 'bg-blue-500/15 border-blue-500/30 text-blue-400' :
+                      'bg-amber-500/15 border-amber-500/30 text-amber-400'
+                    }" title="Clique para alternar status de pagamento">
+                      ${isFree ? 'USO PRÓPRIO' : isPaid ? '● PAGO' : isPartial ? `◐ SINAL (${formatBRL(o.paidAmount)})` : '○ PGTO PENDENTE'}
+                    </button>
+
+                    <div class="flex items-center gap-1.5">
+                      <button onclick="openEditOrderModal(${o.id})" class="p-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 hover:text-white" title="Editar Pedido">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                      </button>
+
+                      <button onclick="completeProduction(${o.id})" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+                        o.isReady
+                          ? 'bg-emerald-500 hover:bg-emerald-400 text-zinc-950'
+                          : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700'
+                      }">
+                        <span>✓ Prensar / Concluir</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `}
+      `;
+    }
+
+    function completeProduction(orderId) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+
+      // Baixar camisa lisa do estoque (se houver >= 1)
+      const shirtGroup = state.shirts.find(s => s.model === order.model && s.color === order.color);
+      if (shirtGroup && (shirtGroup.sizes[order.size] || 0) > 0) {
+        shirtGroup.sizes[order.size]--;
+      }
+
+      // Baixar estampa DTF do estoque (se houver >= 1)
+      const printItem = state.prints.find(p => p.name === order.print);
+      if (printItem && printItem.qty > 0) {
+        printItem.qty--;
+      }
+
+      order.prodStatus = 'done';
+      saveState();
+      showToast(`Pedido de ${order.client} concluído! Estoque atualizado.`);
+    }
+
+    function cycleOrderPayment(orderId) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+      if (order.payStatus === 'pending') {
+        order.payStatus = 'partial';
+        order.paidAmount = Number((order.price / 2).toFixed(2));
+        showToast(`Marcado como Sinal 50% (${formatBRL(order.paidAmount)})`);
+      } else if (order.payStatus === 'partial') {
+        order.payStatus = 'paid';
+        order.paidAmount = order.price;
+        showToast(`Pagamento total confirmado para ${order.client}!`);
+      } else if (order.payStatus === 'paid') {
+        order.payStatus = 'pending';
+        order.paidAmount = 0;
+        showToast(`Pagamento alterado para Pendente.`, 'warn');
+      }
+      saveState();
+    }
+
+    // =========================================================================
+    // 6. ABA 2: LISTA DE COMPRAS AUTOMÁTICA (DÉFICIT)
+    // =========================================================================
+    function renderShoppingView(container, analysis) {
+      container.innerHTML = `
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 bg-[#18181b] border border-[#27272a] p-4 rounded-xl">
+          <div>
+            <h3 class="font-bold text-base text-white">Cálculo Automático de Reposição</h3>
+            <p class="text-xs text-zinc-400 mt-0.5">Cruza os ${analysis.enrichedPending.length} pedidos em fila contra seu estoque atual. Investimento necessário: <span class="font-mono font-bold text-red-400">${formatBRL(analysis.totalShoppingCost)}</span></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="copyWhatsAppShoppingList()" class="px-3.5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs flex items-center gap-2 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+              Copiar Lista p/ WhatsApp
+            </button>
+            ${(analysis.shirtsToBuy.length > 0 || analysis.printsToBuy.length > 0) ? `
+              <button onclick="receiveAllPurchases()" class="px-3.5 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 font-semibold text-xs transition">
+                + Dar Entrada Total no Estoque
+              </button>
+            ` : ''}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- COLUNA 1: CAMISETAS LISAS A COMPRAR -->
+          <div class="bg-[#18181b] border border-[#27272a] rounded-xl overflow-hidden">
+            <div class="p-4 border-b border-[#27272a] flex items-center justify-between">
+              <div>
+                <h4 class="font-bold text-sm text-white">1. Camisetas Lisas (Fornecedor)</h4>
+                <p class="text-[11px] text-zinc-400">Apenas grades onde a fila supera o estoque físico</p>
+              </div>
+              <span class="font-mono text-xs px-2.5 py-1 rounded bg-zinc-900 border border-zinc-800 text-zinc-300">
+                ${analysis.totalShirtsDeficit} unid.
+              </span>
+            </div>
+
+            <div class="p-4">
+              ${analysis.shirtsToBuy.length === 0 ? `
+                <div class="py-8 text-center">
+                  <span class="inline-block px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 font-mono text-xs font-bold">✓ ESTOQUE DE CAMISAS SUFICIENTE</span>
+                  <p class="text-xs text-zinc-500 mt-2">Você já tem todas as camisetas lisas para os pedidos atuais.</p>
+                </div>
+              ` : `
+                <div class="space-y-2.5">
+                  ${analysis.shirtsToBuy.map(item => `
+                    <div class="p-3 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-between gap-3">
+                      <div>
+                        <div class="flex items-center gap-2">
+                          <span class="font-mono font-bold text-red-400 text-sm">${item.deficit}x</span>
+                          <span class="font-bold text-sm text-white">${item.model} ${item.color}</span>
+                          <span class="font-mono text-xs px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-200">${item.size}</span>
+                        </div>
+                        <p class="text-[11px] font-mono text-zinc-500 mt-1">
+                          Estoque atual: ${item.inStock} · Pedidos na fila: ${item.needed} · Custo: ${formatBRL(item.totalCost)}
+                        </p>
+                      </div>
+                      <button onclick="receiveSingleShirt('${item.model}', '${item.color}', '${item.size}', ${item.deficit})" class="px-2.5 py-1.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 font-mono text-[11px] font-bold whitespace-nowrap">
+                        + Receber
+                      </button>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+
+          <!-- COLUNA 2: TRANSFERS DTF A IMPRIMIR -->
+          <div class="bg-[#18181b] border border-[#27272a] rounded-xl overflow-hidden">
+            <div class="p-4 border-b border-[#27272a] flex items-center justify-between">
+              <div>
+                <h4 class="font-bold text-sm text-white">2. Transfers DTF (Gráfica)</h4>
+                <p class="text-[11px] text-zinc-400">Estampas necessárias descontando o que já está impresso</p>
+              </div>
+              <span class="font-mono text-xs px-2.5 py-1 rounded bg-zinc-900 border border-zinc-800 text-zinc-300">
+                ${analysis.totalPrintsDeficit} unid.
+              </span>
+            </div>
+
+            <div class="p-4">
+              ${analysis.printsToBuy.length === 0 ? `
+                <div class="py-8 text-center">
+                  <span class="inline-block px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 font-mono text-xs font-bold">✓ ESTAMPAS DTF SUFICIENTES</span>
+                  <p class="text-xs text-zinc-500 mt-2">Todas as estampas dos pedidos ativos já estão no estoque.</p>
+                </div>
+              ` : `
+                <div class="space-y-2.5">
+                  ${analysis.printsToBuy.map(item => `
+                    <div class="p-3 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-between gap-3">
+                      <div>
+                        <div class="flex items-center gap-2">
+                          <span class="font-mono font-bold text-amber-400 text-sm">${item.deficit}x</span>
+                          <span class="font-bold text-sm text-white">${item.name}</span>
+                        </div>
+                        <p class="text-[11px] font-mono text-zinc-500 mt-1">
+                          Estoque atual: ${item.inStock} · Pedidos na fila: ${item.needed} · Custo est.: ${formatBRL(item.totalCost)}
+                        </p>
+                      </div>
+                      <button onclick="receiveSinglePrint('${item.name}', ${item.deficit})" class="px-2.5 py-1.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 font-mono text-[11px] font-bold whitespace-nowrap">
+                        + Receber
+                      </button>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function receiveSingleShirt(model, color, size, qty) {
+      let group = state.shirts.find(s => s.model === model && s.color === color);
+      if (!group) {
+        group = { id: `${model.toLowerCase()}-${color.toLowerCase()}`, model, color, sizes: { P: 0, M: 0, G: 0, GG: 0 } };
+        state.shirts.push(group);
+      }
+      group.sizes[size] = (group.sizes[size] || 0) + qty;
+      saveState();
+      showToast(`+${qty}x ${model} ${color} (${size}) adicionada ao estoque!`);
+    }
+
+    function receiveSinglePrint(name, qty) {
+      let item = state.prints.find(p => p.name === name);
+      if (!item) {
+        item = { name, qty: 0 };
+        state.prints.push(item);
+      }
+      item.qty += qty;
+      saveState();
+      showToast(`+${qty}x DTF ${name} adicionada ao estoque!`);
+    }
+
+    function receiveAllPurchases() {
+      const analysis = analyzeProduction();
+      analysis.shirtsToBuy.forEach(s => {
+        let group = state.shirts.find(g => g.model === s.model && g.color === s.color);
+        if (!group) {
+          group = { id: `${s.model.toLowerCase()}-${s.color.toLowerCase()}`, model: s.model, color: s.color, sizes: { P: 0, M: 0, G: 0, GG: 0 } };
+          state.shirts.push(group);
+        }
+        group.sizes[s.size] = (group.sizes[s.size] || 0) + s.deficit;
+      });
+      analysis.printsToBuy.forEach(p => {
+        let item = state.prints.find(pr => pr.name === p.name);
+        if (!item) {
+          item = { name: p.name, qty: 0 };
+          state.prints.push(item);
+        }
+        item.qty += p.deficit;
+      });
+      saveState();
+      showToast('Todos os insumos da lista deram entrada no estoque!');
+    }
+
+    function copyWhatsAppShoppingList() {
+      const analysis = analyzeProduction();
+      let msg = `*PEDIDO DE INSUMOS — KORAV*\n\n`;
+      msg += `*1. CAMISETAS LISAS (FORNECEDOR):*\n`;
+      if (analysis.shirtsToBuy.length === 0) {
+        msg += `- Nenhuma camisa necessária no momento.\n`;
+      } else {
+        analysis.shirtsToBuy.forEach(s => {
+          msg += `- ${s.deficit}x ${s.model} ${s.color} — Tam ${s.size}\n`;
+        });
+      }
+      msg += `\n*2. TRANSFERS DTF (GRÁFICA):*\n`;
+      if (analysis.printsToBuy.length === 0) {
+        msg += `- Nenhuma estampa necessária no momento.\n`;
+      } else {
+        analysis.printsToBuy.forEach(p => {
+          msg += `- ${p.deficit}x Estampa "${p.name}"\n`;
+        });
+      }
+      msg += `\n_Custo estimado total: ${formatBRL(analysis.totalShoppingCost)}_`;
+      copyTextFallback(msg);
+      showToast('Lista formatada copiada para colar no WhatsApp!');
+    }
+
+    // =========================================================================
+    // 7. ABA 3: ESTOQUE FÍSICO (CAMISAS + ESTAMPAS DTF)
+    // =========================================================================
+    function renderStockView(container) {
+      container.innerHTML = `
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+          <!-- GRADE DE CAMISETAS LISAS -->
+          <div class="xl:col-span-7 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="font-bold text-base text-white">Camisetas Lisas em Estoque</h3>
+                <p class="text-xs text-zinc-400">Ajuste rápido com + / - conforme entrada ou perda</p>
+              </div>
+              <button onclick="openAddShirtColorModal()" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-semibold text-zinc-200">
+                + Nova Cor/Modelo
+              </button>
+            </div>
+
+            <div class="space-y-3">
+              ${state.shirts.map(group => {
+                const totalGroup = Object.values(group.sizes).reduce((a, b) => a + b, 0);
+                return `
+                  <div class="bg-[#18181b] border border-[#27272a] rounded-xl p-4">
+                    <div class="flex items-center justify-between mb-3">
+                      <div class="flex items-center gap-2">
+                        <span class="text-[11px] font-mono uppercase px-2 py-0.5 rounded bg-zinc-800 text-zinc-300">${group.model}</span>
+                        <h4 class="font-bold text-sm text-white">${group.color}</h4>
+                      </div>
+                      <span class="font-mono text-xs text-zinc-400">Total: <strong class="text-white">${totalGroup}</strong></span>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                      ${Object.entries(group.sizes).map(([sz, qty]) => `
+                        <div class="bg-zinc-900 border ${qty === 0 ? 'border-red-500/20' : 'border-zinc-800'} rounded-lg p-2.5 flex items-center justify-between">
+                          <div>
+                            <span class="text-[11px] font-mono text-zinc-500 block">TAM</span>
+                            <span class="font-mono font-bold text-sm text-white">${sz}</span>
+                          </div>
+                          <div class="flex items-center gap-1.5">
+                            <button onclick="updateShirtQty('${group.id}', '${sz}', -1)" class="w-7 h-7 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold flex items-center justify-center">-</button>
+                            <span class="font-mono font-bold text-sm w-6 text-center ${qty === 0 ? 'text-red-400' : 'text-emerald-400'}">${qty}</span>
+                            <button onclick="updateShirtQty('${group.id}', '${sz}', 1)" class="w-7 h-7 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold flex items-center justify-center">+</button>
+                          </div>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- ESTOQUE DE ESTAMPAS DTF -->
+          <div class="xl:col-span-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="font-bold text-base text-white">Estampas (Transfers DTF)</h3>
+                <p class="text-xs text-zinc-400">Transfers prontos para prensar</p>
+              </div>
+              <button onclick="openAddPrintModal()" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-semibold text-zinc-200">
+                + Nova Estampa
+              </button>
+            </div>
+
+            <div class="bg-[#18181b] border border-[#27272a] rounded-xl divide-y divide-zinc-800/80">
+              ${state.prints.map((p, idx) => `
+                <div class="px-4 py-2.5 flex items-center justify-between hover:bg-zinc-900/50">
+                  <span class="text-sm font-medium ${p.qty > 0 ? 'text-white' : 'text-zinc-400'}">${p.name}</span>
+                  <div class="flex items-center gap-2">
+                    <button onclick="updatePrintQty(${idx}, -1)" class="w-7 h-7 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 font-bold">-</button>
+                    <span class="font-mono font-bold text-sm w-7 text-center ${p.qty > 0 ? 'text-emerald-400' : 'text-zinc-600'}">${p.qty}</span>
+                    <button onclick="updatePrintQty(${idx}, 1)" class="w-7 h-7 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 font-bold">+</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateShirtQty(groupId, size, delta) {
+      const group = state.shirts.find(s => s.id === groupId);
+      if (!group) return;
+      group.sizes[size] = Math.max(0, (group.sizes[size] || 0) + delta);
+      saveState();
+    }
+
+    function updatePrintQty(idx, delta) {
+      if (!state.prints[idx]) return;
+      state.prints[idx].qty = Math.max(0, state.prints[idx].qty + delta);
+      saveState();
+    }
+
+    // =========================================================================
+    // 8. ABA 4: FINANCEIRO & CLIENTES (QUEM PAGOU / QUEM FALTA PAGAR)
+    // =========================================================================
+    function renderFinanceView(container) {
+      // Agrupar pedidos por cliente
+      const byClient = {};
+      state.orders.forEach(o => {
+        if (!byClient[o.client]) {
+          byClient[o.client] = {
+            client: o.client,
+            orders: [],
+            totalPrice: 0,
+            totalPaid: 0,
+            pendingCount: 0
+          };
+        }
+        const c = byClient[o.client];
+        c.orders.push(o);
+        if (o.payStatus !== 'free') {
+          const p = Number(o.price) || 0;
+          const paid = o.payStatus === 'paid' ? p : (Number(o.paidAmount) || 0);
+          c.totalPrice += p;
+          c.totalPaid += paid;
+          if (p - paid > 0.01) c.pendingCount++;
+        }
+      });
+
+      let clientsList = Object.values(byClient).sort((a, b) => {
+        const debtA = a.totalPrice - a.totalPaid;
+        const debtB = b.totalPrice - b.totalPaid;
+        if (debtB !== debtA) return debtB - debtA; // Quem deve aparece no topo
+        return b.totalPrice - a.totalPrice;
+      });
+
+      if (finFilter === 'pending') {
+        clientsList = clientsList.filter(c => (c.totalPrice - c.totalPaid) > 0.01);
+      } else if (finFilter === 'paid') {
+        clientsList = clientsList.filter(c => (c.totalPrice - c.totalPaid) <= 0.01 && c.totalPrice > 0);
+      }
+
+      container.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+            <button onclick="finFilter='all'; renderAll()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition whitespace-nowrap ${finFilter === 'all' ? 'bg-zinc-100 text-zinc-950 border-zinc-100' : 'bg-[#18181b] text-zinc-400 border-[#27272a]'}">
+              Todos Clientes (${Object.keys(byClient).length})
+            </button>
+            <button onclick="finFilter='pending'; renderAll()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition whitespace-nowrap ${finFilter === 'pending' ? 'bg-amber-500 text-zinc-950 border-amber-500' : 'bg-[#18181b] text-amber-400 border-[#27272a]'}">
+              Com Saldo Devedor
+            </button>
+            <button onclick="finFilter='paid'; renderAll()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition whitespace-nowrap ${finFilter === 'paid' ? 'bg-emerald-500 text-zinc-950 border-emerald-500' : 'bg-[#18181b] text-emerald-400 border-[#27272a]'}">
+              100% Quitados
+            </button>
+          </div>
+
+          <button onclick="exportFinancialJSON()" class="px-3.5 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-mono font-semibold text-emerald-400 flex items-center justify-center gap-2 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            Exportar JSON p/ Sistema Financeiro
+          </button>
+        </div>
+
+        <div class="space-y-3">
+          ${clientsList.map(c => {
+            const debt = Math.max(0, c.totalPrice - c.totalPaid);
+            const isFreeOnly = c.totalPrice === 0;
+            return `
+              <div class="bg-[#18181b] border ${debt > 0 ? 'border-amber-500/30' : 'border-[#27272a]'} rounded-xl p-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div class="flex items-center gap-2.5">
+                      <h4 class="font-bold text-base text-white">${c.client}</h4>
+                      <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-300">${c.orders.length} ${c.orders.length === 1 ? 'peça' : 'peças'}</span>
+                      ${isFreeOnly ? `<span class="font-mono text-[10px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-400">USO PRÓPRIO</span>` :
+                        debt > 0 ? `<span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/15 text-amber-400">FALTA ${formatBRL(debt)}</span>` :
+                        `<span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400">✓ QUITADO</span>`
+                      }
+                    </div>
+                    <div class="mt-2 flex flex-wrap gap-1.5">
+                      ${c.orders.map(o => `
+                        <span onclick="openEditOrderModal(${o.id})" class="cursor-pointer text-[11px] px-2 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 flex items-center gap-1.5" title="Clique para editar valor ou status">
+                          <span>${o.color} ${o.size} (${o.print})</span>
+                          <span class="font-mono text-[10px] ${o.payStatus === 'paid' ? 'text-emerald-400' : o.payStatus === 'free' ? 'text-zinc-500' : 'text-amber-400'}">
+                            ${o.payStatus === 'paid' ? '✓' : o.payStatus === 'free' ? '—' : 'R$'}
+                          </span>
+                        </span>
+                      `).join('')}
+                    </div>
+                  </div>
+
+                  ${!isFreeOnly ? `
+                    <div class="flex items-center justify-between sm:justify-end gap-3 pt-3 sm:pt-0 border-t sm:border-t-0 border-zinc-800">
+                      <div class="text-left sm:text-right font-mono">
+                        <div class="text-[10px] text-zinc-500">PAGO / TOTAL</div>
+                        <div class="text-xs font-bold text-zinc-200">${formatBRL(c.totalPaid)} / ${formatBRL(c.totalPrice)}</div>
+                      </div>
+
+                      ${debt > 0 ? `
+                        <div class="flex items-center gap-1.5">
+                          <button onclick="copyClientBillingMessage('${c.client.replace(/'/g, "\\'")}')" class="px-2.5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-medium text-zinc-200" title="Copiar mensagem de cobrança WhatsApp">
+                            Cobrar WA
+                          </button>
+                          <button onclick="markClientAllPaid('${c.client.replace(/'/g, "\\'")}')" class="px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs">
+                            Quitar Tudo
+                          </button>
+                        </div>
+                      ` : ''}
+                    </div>
+                  ` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function markClientAllPaid(clientName) {
+      state.orders.forEach(o => {
+        if (o.client === clientName && o.payStatus !== 'free') {
+          o.payStatus = 'paid';
+          o.paidAmount = Number(o.price) || 0;
+        }
+      });
+      saveState();
+      showToast(`Todos os pedidos de ${clientName} marcados como PAGOS!`);
+    }
+
+    function copyClientBillingMessage(clientName) {
+      const clientOrders = state.orders.filter(o => o.client === clientName && o.payStatus !== 'paid' && o.payStatus !== 'free');
+      if (clientOrders.length === 0) return;
+      let totalDebt = 0;
+      const lines = clientOrders.map(o => {
+        const debt = (Number(o.price) || 0) - (Number(o.paidAmount) || 0);
+        totalDebt += debt;
+        return `• ${o.model} ${o.color} (${o.size}) — Estampa *${o.print}*: ${formatBRL(debt)}`;
+      });
+
+      const msg = `Fala ${clientName}, tudo certo? Passando para confirmar seu pedido na *KORAV*:\n\n${lines.join('\n')}\n\n*Valor pendente:* ${formatBRL(totalDebt)}\nQualquer dúvida me avisa!`;
+      copyTextFallback(msg);
+      showToast(`Resumo de cobrança de ${clientName} copiado!`);
+    }
+
+    function exportFinancialJSON() {
+      const exportPayload = {
+        brand: 'KORAV',
+        exported_at: new Date().toISOString(),
+        summary: calculateFinance(),
+        transactions: state.orders.map(o => {
+          const unitCost = (o.model === 'Infantil' ? state.settings.costInfantil : state.settings.costOversized) + state.settings.costDtf;
+          const total = o.payStatus === 'free' ? 0 : Number(o.price) || 0;
+          const paid = o.payStatus === 'paid' ? total : o.payStatus === 'free' ? 0 : Number(o.paidAmount) || 0;
+          return {
+            id: o.id,
+            date: o.date,
+            client: o.client,
+            item: `${o.model} ${o.color} ${o.size} - ${o.print}`,
+            production_status: o.prodStatus,
+            payment_status: o.payStatus,
+            total_amount: total,
+            paid_amount: paid,
+            pending_amount: Math.max(0, total - paid),
+            production_cost: unitCost,
+            net_profit: total - unitCost
+          };
+        })
+      };
+
+      const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `korav-financeiro-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON Financeiro exportado com sucesso!');
+    }
+
+    // =========================================================================
+    // 9. ABA 5: HISTÓRICO DE PEDIDOS ENTREGUES
+    // =========================================================================
+    function renderHistoryView(container) {
+      const doneOrders = state.orders
+        .filter(o => o.prodStatus === 'done')
+        .filter(o => {
+          if (!histSearch.trim()) return true;
+          const q = histSearch.toLowerCase();
+          return o.client.toLowerCase().includes(q) ||
+                 o.print.toLowerCase().includes(q) ||
+                 o.color.toLowerCase().includes(q) ||
+                 o.size.toLowerCase().includes(q);
+        });
+
+      container.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <input type="text" value="${histSearch}" oninput="histSearch=this.value; renderAll()" placeholder="Buscar por cliente, estampa, cor ou tamanho..." class="w-full sm:max-w-md bg-[#18181b] border border-[#27272a] focus:border-emerald-500 rounded-lg px-3.5 py-2 text-sm text-white outline-none" />
+          <span class="font-mono text-xs text-zinc-400">${doneOrders.length} pedidos concluídos</span>
+        </div>
+
+        <div class="bg-[#18181b] border border-[#27272a] rounded-xl overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-[#27272a] text-[11px] font-mono uppercase text-zinc-500">
+                <th class="py-3 px-4">Cliente</th>
+                <th class="py-3 px-4">Peça</th>
+                <th class="py-3 px-4">Estampa</th>
+                <th class="py-3 px-4">Valor</th>
+                <th class="py-3 px-4">Pagamento</th>
+                <th class="py-3 px-4 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-zinc-800/70 text-sm">
+              ${doneOrders.map(o => `
+                <tr class="hover:bg-zinc-900/50">
+                  <td class="py-3 px-4 font-semibold text-white whitespace-nowrap">${o.client}</td>
+                  <td class="py-3 px-4 text-zinc-300 whitespace-nowrap">${o.model} ${o.color} <span class="font-mono text-xs bg-zinc-800 px-1.5 py-0.5 rounded">${o.size}</span></td>
+                  <td class="py-3 px-4 font-medium text-zinc-200 whitespace-nowrap">${o.print}</td>
+                  <td class="py-3 px-4 font-mono text-xs text-zinc-300 whitespace-nowrap">${o.payStatus === 'free' ? 'Cortesia' : formatBRL(o.price)}</td>
+                  <td class="py-3 px-4 whitespace-nowrap">
+                    <button onclick="cycleOrderPayment(${o.id})" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded ${
+                      o.payStatus === 'free' ? 'bg-zinc-800 text-zinc-400' :
+                      o.payStatus === 'paid' ? 'bg-emerald-500/15 text-emerald-400' :
+                      o.payStatus === 'partial' ? 'bg-blue-500/15 text-blue-400' :
+                      'bg-amber-500/15 text-amber-400'
+                    }">
+                      ${o.payStatus === 'free' ? 'USO PRÓPRIO' : o.payStatus === 'paid' ? 'PAGO' : o.payStatus === 'partial' ? 'SINAL 50%' : 'PENDENTE'}
+                    </button>
+                  </td>
+                  <td class="py-3 px-4 text-right whitespace-nowrap">
+                    <button onclick="reopenProduction(${o.id})" class="text-xs text-zinc-400 hover:text-amber-400 underline mr-3" title="Voltar para fila de produção">Reabrir</button>
+                    <button onclick="openEditOrderModal(${o.id})" class="text-xs text-zinc-400 hover:text-white underline">Editar</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function reopenProduction(orderId) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+      order.prodStatus = 'pending';
+      saveState();
+      showToast(`Pedido de ${order.client} voltou para a fila de produção.`, 'warn');
+    }
+
+    // =========================================================================
+    // 10. MODAIS (NOVO PEDIDO, EDITAR PEDIDO, ESTOQUE, CONFIGURAÇÕES/SYNC)
+    // =========================================================================
+    function openModal(html) {
+      document.getElementById('modal-content').innerHTML = html;
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-backdrop').classList.add('hidden');
+    }
+
+    document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-backdrop') closeModal();
+    });
+
+    function openNewOrderModal() {
+      const colors = [...new Set(state.shirts.map(s => s.color))];
+      const prints = state.prints.map(p => p.name);
+      const clients = [...new Set(state.orders.map(o => o.client))];
+
+      openModal(`
+        <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+          <h3 class="font-bold text-base text-white">Novo Pedido KORAV</h3>
+          <button onclick="closeModal()" class="text-zinc-400 hover:text-white text-lg">✕</button>
+        </div>
+
+        <form onsubmit="submitNewOrder(event)" class="mt-4 space-y-3.5">
+          <div>
+            <label class="block text-xs font-mono text-zinc-400 mb-1">CLIENTE</label>
+            <input type="text" id="ord-client" list="clients-list" required placeholder="Ex: Douglas, Babi..." class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-emerald-500" />
+            <datalist id="clients-list">
+              ${clients.map(c => `<option value="${c}">`).join('')}
+            </datalist>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-xs font-mono text-zinc-400 mb-1">MODELO</label>
+              <select id="ord-model" onchange="updateOrderSizeOptions()" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm text-white outline-none">
+                <option value="Oversized">Oversized</option>
+                <option value="Infantil">Infantil</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-mono text-zinc-400 mb-1">COR</label>
+              <select id="ord-color" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm text-white outline-none">
+                ${colors.map(c => `<option value="${c}">${c}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-mono text-zinc-400 mb-1">TAMANHO</label>
+              <select id="ord-size" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm text-white font-mono outline-none">
+                <option value="P">P</option>
+                <option value="M" selected>M</option>
+                <option value="G">G</option>
+                <option value="GG">GG</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-mono text-zinc-400 mb-1">ESTAMPA DTF</label>
+              <input type="text" id="ord-print" list="prints-list" required placeholder="Escolha ou digite..." class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-emerald-500" />
+              <datalist id="prints-list">
+                ${prints.map(p => `<option value="${p}">`).join('')}
+              </datalist>
+            </div>
+            <div>
+              <label class="block text-xs font-mono text-zinc-400 mb-1">QUANTIDADE</label>
+              <input type="number" id="ord-qty" min="1" max="20" value="1" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono text-white outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-mono text-zinc-400 mb-1">PREÇO UNITÁRIO (R$)</label>
+              <input type="number" step="0.01" id="ord-price" value="${state.settings.defaultSalePrice}" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-mono text-zinc-400 mb-1">PAGAMENTO</label>
+              <select id="ord-pay" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm text-white outline-none">
+                <option value="pending">Pendente (Não pagou)</option>
+                <option value="partial">Sinal 50% Pago</option>
+                <option value="paid">Pago 100%</option>
+                <option value="free">Uso Próprio / Cortesia</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="pt-3 flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300 text-xs font-semibold">Cancelar</button>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold">Adicionar à Fila</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function updateOrderSizeOptions() {
+      const model = document.getElementById('ord-model').value;
+      const sizeEl = document.getElementById('ord-size');
+      if (model === 'Infantil') {
+        sizeEl.innerHTML = `<option value="6A">6A</option><option value="8A">8A</option><option value="10A">10A</option><option value="12A">12A</option>`;
+      } else {
+        sizeEl.innerHTML = `<option value="P">P</option><option value="M" selected>M</option><option value="G">G</option><option value="GG">GG</option>`;
+      }
+    }
+
+    function submitNewOrder(e) {
+      e.preventDefault();
+      const client = document.getElementById('ord-client').value.trim();
+      const model = document.getElementById('ord-model').value;
+      const color = document.getElementById('ord-color').value;
+      const size = document.getElementById('ord-size').value;
+      const print = document.getElementById('ord-print').value.trim();
+      const qty = parseInt(document.getElementById('ord-qty').value, 10) || 1;
+      const payStatus = document.getElementById('ord-pay').value;
+      const price = payStatus === 'free' ? 0 : (parseFloat(document.getElementById('ord-price').value) || 0);
+      const paidAmount = payStatus === 'paid' ? price : payStatus === 'partial' ? Number((price / 2).toFixed(2)) : 0;
+
+      // Se estampa não existir na lista, cadastrar automaticamente com qty 0
+      if (!state.prints.some(p => p.name.toLowerCase() === print.toLowerCase())) {
+        state.prints.push({ name: print, qty: 0 });
+      }
+
+      let maxId = state.orders.reduce((m, o) => Math.max(m, o.id), 0);
+      for (let i = 0; i < qty; i++) {
+        maxId++;
+        state.orders.unshift({
+          id: maxId,
+          client,
+          model,
+          color,
+          size,
+          print,
+          prodStatus: 'pending',
+          payStatus,
+          price,
+          paidAmount,
+          date: new Date().toISOString().slice(0, 10),
+          notes: ''
+        });
+      }
+
+      closeModal();
+      saveState();
+      showToast(`${qty}x pedido(s) para ${client} adicionado(s)!`);
+    }
+
+    function openEditOrderModal(orderId) {
+      const o = state.orders.find(item => item.id === orderId);
+      if (!o) return;
+
+      openModal(`
+        <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+          <h3 class="font-bold text-base text-white">Editar Pedido #${o.id}</h3>
+          <button onclick="closeModal()" class="text-zinc-400 hover:text-white text-lg">✕</button>
+        </div>
+
+        <form onsubmit="submitEditOrder(event, ${o.id})" class="mt-4 space-y-3.5">
+          <div>
+            <label class="block text-xs font-mono text-zinc-400 mb-1">CLIENTE</label>
+            <input type="text" id="edit-client" value="${o.client}" required class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs font-mono text-zinc-400 mb-1">MODELO</label>
+              <input type="text" id="edit-model" value="${o.model}" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-mono text-zinc-400 mb-1">COR</label>
+              <input type="text" id="edit-color" value="${o.color}" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-mono text-zinc-400 mb-1">TAMANHO</label>
+              <input type="text" id="edit-size" value="${o.size}" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm font-mono text-white" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-mono text-zinc-400 mb-1">ESTAMPA DTF</label>
+            <input type="text" id="edit-print" value="${o.print}" required class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs font-mono text-zinc-400 mb-1">VALOR (R$)</label>
+              <input type="number" step="0.01" id="edit-price" value="${o.price}" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm font-mono text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-mono text-zinc-400 mb-1">JÁ PAGO (R$)</label>
+              <input type="number" step="0.01" id="edit-paid" value="${o.paidAmount}" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm font-mono text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-mono text-zinc-400 mb-1">STATUS PGTO</label>
+              <select id="edit-paystatus" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-2 text-sm text-white">
+                <option value="pending" ${o.payStatus === 'pending' ? 'selected' : ''}>Pendente</option>
+                <option value="partial" ${o.payStatus === 'partial' ? 'selected' : ''}>Parcial/Sinal</option>
+                <option value="paid" ${o.payStatus === 'paid' ? 'selected' : ''}>Pago</option>
+                <option value="free" ${o.payStatus === 'free' ? 'selected' : ''}>Cortesia</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="pt-3 flex items-center justify-between">
+            <button type="button" onclick="deleteOrder(${o.id})" class="px-3 py-2 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 text-xs font-semibold">Excluir Pedido</button>
+            <div class="flex gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300 text-xs font-semibold">Cancelar</button>
+              <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-500 text-zinc-950 text-xs font-bold">Salvar</button>
+            </div>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitEditOrder(e, orderId) {
+      e.preventDefault();
+      const o = state.orders.find(item => item.id === orderId);
+      if (!o) return;
+      o.client = document.getElementById('edit-client').value.trim();
+      o.model = document.getElementById('edit-model').value.trim();
+      o.color = document.getElementById('edit-color').value.trim();
+      o.size = document.getElementById('edit-size').value.trim();
+      o.print = document.getElementById('edit-print').value.trim();
+      o.price = parseFloat(document.getElementById('edit-price').value) || 0;
+      o.payStatus = document.getElementById('edit-paystatus').value;
+      const manualPaid = parseFloat(document.getElementById('edit-paid').value) || 0;
+      o.paidAmount = o.payStatus === 'paid' ? o.price : o.payStatus === 'free' ? 0 : manualPaid;
+      closeModal();
+      saveState();
+      showToast('Pedido atualizado!');
+    }
+
+    function deleteOrder(orderId) {
+      state.orders = state.orders.filter(o => o.id !== orderId);
+      closeModal();
+      saveState();
+      showToast('Pedido removido.', 'warn');
+    }
+
+    function openAddShirtColorModal() {
+      openModal(`
+        <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+          <h3 class="font-bold text-base text-white">Nova Cor / Modelo de Camiseta</h3>
+          <button onclick="closeModal()" class="text-zinc-400 hover:text-white text-lg">✕</button>
+        </div>
+        <form onsubmit="submitNewShirtColor(event)" class="mt-4 space-y-3.5">
+          <div>
+            <label class="block text-xs font-mono text-zinc-400 mb-1">MODELO</label>
+            <select id="new-shirt-model" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white">
+              <option value="Oversized">Oversized</option>
+              <option value="Infantil">Infantil</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-mono text-zinc-400 mb-1">COR</label>
+            <input type="text" id="new-shirt-color" required placeholder="Ex: Azul Marinho, Bege..." class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+          <div class="pt-2 flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300 text-xs">Cancelar</button>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-500 text-zinc-950 font-bold text-xs">Criar Grade</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitNewShirtColor(e) {
+      e.preventDefault();
+      const model = document.getElementById('new-shirt-model').value;
+      const color = document.getElementById('new-shirt-color').value.trim();
+      const sizes = model === 'Infantil' ? { '6A': 0, '8A': 0, '10A': 0, '12A': 0 } : { P: 0, M: 0, G: 0, GG: 0 };
+      state.shirts.push({ id: `${model.toLowerCase()}-${Date.now()}`, model, color, sizes });
+      closeModal();
+      saveState();
+      showToast(`Grade ${model} ${color} criada!`);
+    }
+
+    function openAddPrintModal() {
+      openModal(`
+        <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+          <h3 class="font-bold text-base text-white">Cadastrar Nova Estampa DTF</h3>
+          <button onclick="closeModal()" class="text-zinc-400 hover:text-white text-lg">✕</button>
+        </div>
+        <form onsubmit="submitNewPrint(event)" class="mt-4 space-y-3.5">
+          <div>
+            <label class="block text-xs font-mono text-zinc-400 mb-1">NOME DA ESTAMPA</label>
+            <input type="text" id="new-print-name" required placeholder="Ex: Cyber Samurai..." class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-mono text-zinc-400 mb-1">QUANTIDADE EM ESTOQUE</label>
+            <input type="number" id="new-print-qty" min="0" value="0" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono text-white" />
+          </div>
+          <div class="pt-2 flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300 text-xs">Cancelar</button>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-500 text-zinc-950 font-bold text-xs">Salvar Estampa</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitNewPrint(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-print-name').value.trim();
+      const qty = parseInt(document.getElementById('new-print-qty').value, 10) || 0;
+      state.prints.unshift({ name, qty });
+      closeModal();
+      saveState();
+      showToast(`Estampa ${name} cadastrada!`);
+    }
+
+    function openSettingsModal() {
+      openModal(`
+        <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+          <h3 class="font-bold text-base text-white">Custos Base & Sincronização</h3>
+          <button onclick="closeModal()" class="text-zinc-400 hover:text-white text-lg">✕</button>
+        </div>
+
+        <form onsubmit="saveSettingsForm(event)" class="mt-4 space-y-3.5">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-mono text-zinc-400 mb-1">CUSTO OVERSIZED (R$)</label>
+              <input type="number" step="0.01" id="cfg-ov" value="${state.settings.costOversized}" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-mono text-zinc-400 mb-1">CUSTO INFANTIL (R$)</label>
+              <input type="number" step="0.01" id="cfg-inf" value="${state.settings.costInfantil}" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-mono text-zinc-400 mb-1">CUSTO DTF UNIT. (R$)</label>
+              <input type="number" step="0.01" id="cfg-dtf" value="${state.settings.costDtf}" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-mono text-zinc-400 mb-1">PREÇO VENDA PADRÃO</label>
+              <input type="number" step="0.01" id="cfg-sale" value="${state.settings.defaultSalePrice}" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono text-white" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-mono text-zinc-400 mb-1">ESTOQUE MÍNIMO DE SEGURANÇA POR GRADE (OPCIONAL)</label>
+            <input type="number" min="0" max="20" id="cfg-safety" value="${state.settings.safetyStockPerSize}" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono text-white" />
+            <p class="text-[10px] text-zinc-500 mt-1">Se definir 1, a Lista de Compras sempre sugerirá manter pelo menos 1 peça livre de cada cor/tamanho.</p>
+          </div>
+
+          <button type="submit" class="w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs">Salvar Parâmetros</button>
+        </form>
+
+        <div class="mt-5 pt-4 border-t border-zinc-800 space-y-2.5">
+          <p class="text-xs font-mono uppercase text-zinc-400">Sincronizar PC ↔ Celular (Backup Completo)</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="exportFullBackup()" class="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white border border-zinc-700">
+              ↓ Exportar Backup JSON
+            </button>
+            <label class="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white border border-zinc-700 text-center cursor-pointer">
+              ↑ Importar Backup JSON
+              <input type="file" accept=".json" onchange="importFullBackup(event)" class="hidden" />
+            </label>
+          </div>
+          <button type="button" onclick="resetToOriginalExcel()" class="w-full mt-2 px-3 py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 text-xs font-semibold">
+            ↺ Restaurar Dados Originais da Planilha (ESTOQUE.xlsx)
+          </button>
+        </div>
+      `);
+    }
+
+    function saveSettingsForm(e) {
+      e.preventDefault();
+      state.settings.costOversized = parseFloat(document.getElementById('cfg-ov').value) || 50;
+      state.settings.costInfantil = parseFloat(document.getElementById('cfg-inf').value) || 18.99;
+      state.settings.costDtf = parseFloat(document.getElementById('cfg-dtf').value) || 12;
+      state.settings.defaultSalePrice = parseFloat(document.getElementById('cfg-sale').value) || 129.90;
+      state.settings.safetyStockPerSize = parseInt(document.getElementById('cfg-safety').value, 10) || 0;
+      closeModal();
+      saveState();
+      showToast('Configurações de custo atualizadas!');
+    }
+
+    function exportFullBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `korav-backup-completo-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup completo baixado!');
+    }
+
+    function importFullBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed.shirts && parsed.prints && parsed.orders) {
+            state = parsed;
+            closeModal();
+            saveState();
+            showToast('Backup restaurado com sucesso!');
+          } else {
+            showToast('Arquivo JSON inválido.', 'error');
+          }
+        } catch (err) {
+          showToast('Erro ao ler arquivo JSON.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetToOriginalExcel() {
+      state = getDefaultData();
+      closeModal();
+      saveState();
+      showToast('Dados originais da planilha restaurados!', 'warn');
+    }
+
+    // Inicializar Aplicação
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>
