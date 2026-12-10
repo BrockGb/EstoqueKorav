@@ -23,6 +23,7 @@
               card: '#18181b',
               cardHover: '#202024',
               border: '#27272a',
+              lime: '#CCFF00',
               emerald: '#10b981',
               amber: '#f59e0b',
               red: '#ef4444',
@@ -51,6 +52,7 @@
     ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .drag-over-row { border-top: 2px solid #CCFF00 !important; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col lg:flex-row pb-20 lg:pb-0">
@@ -75,12 +77,12 @@
     <div class="p-6 border-b border-[#27272a] flex items-center justify-between">
       <div>
         <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 bg-emerald-500 rounded-xs inline-block"></span>
+          <span class="w-2.5 h-2.5 bg-[#CCFF00] rounded-xs inline-block"></span>
           <h1 class="text-xl font-extrabold tracking-widest uppercase">KORAV</h1>
         </div>
         <p class="text-[11px] font-mono text-zinc-500 mt-1">PROD // STOCK // FIN OS</p>
       </div>
-      <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-400">v2.6</span>
+      <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[#CCFF00]">v3.0</span>
     </div>
 
     <nav class="flex-1 p-4 space-y-1.5" id="desktop-nav">
@@ -90,6 +92,14 @@
           Fila de Produção
         </span>
         <span id="badge-pendentes-desk" class="font-mono text-xs px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400">9</span>
+      </button>
+
+      <button onclick="switchTab('pronta')" data-tab="pronta" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors">
+        <span class="flex items-center gap-3">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+          Pronta Entrega
+        </span>
+        <span id="badge-pronta-desk" class="font-mono text-xs px-2 py-0.5 rounded-full bg-[#CCFF00]/20 text-[#CCFF00]">0</span>
       </button>
 
       <button onclick="switchTab('compras')" data-tab="compras" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors">
@@ -128,7 +138,7 @@
     <div class="p-4 border-t border-[#27272a] space-y-2">
       <button onclick="openSettingsModal()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-300 transition">
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-        Custos & Sync JSON
+        Fotos, Custos & Sync JSON
       </button>
     </div>
   </aside>
@@ -139,18 +149,22 @@
     <!-- TOP HEADER (Mobile & Desktop) -->
     <header class="sticky top-0 z-20 bg-[#09090b]/90 backdrop-blur-md border-b border-[#27272a] px-4 py-3 lg:px-8 flex items-center justify-between gap-3">
       <div class="flex items-center gap-2.5 lg:hidden">
-        <span class="w-2.5 h-2.5 bg-emerald-500 rounded-xs"></span>
+        <span class="w-2.5 h-2.5 bg-[#CCFF00] rounded-xs"></span>
         <span class="font-extrabold tracking-widest text-base">KORAV</span>
       </div>
       <div class="hidden lg:block">
-        <h2 id="page-title" class="text-lg font-bold tracking-tight">Fila de Produção & Pedidos Ativos</h2>
+        <h2 id="page-title" class="text-lg font-bold tracking-tight">Fila de Produção & Prioridades</h2>
       </div>
 
       <div class="flex items-center gap-2">
+        <button onclick="openPhotoConfigModal()" class="p-2 rounded-lg bg-[#18181b] hover:bg-zinc-800 border border-[#27272a] text-zinc-300 flex items-center gap-1.5 text-xs font-mono" title="Configurar Pasta de Fotos">
+          <svg class="w-4 h-4 text-[#CCFF00]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          <span class="hidden sm:inline">Pasta Fotos</span>
+        </button>
         <button onclick="openSettingsModal()" class="lg:hidden p-2 rounded-lg bg-[#18181b] border border-[#27272a] text-zinc-300" title="Sincronizar / Custos">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
         </button>
-        <button onclick="openNewOrderModal()" class="flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs sm:text-sm px-3.5 py-2 rounded-lg transition shadow-lg shadow-emerald-500/10">
+        <button onclick="openNewOrderModal()" class="flex items-center gap-1.5 bg-[#CCFF00] hover:bg-[#b8e600] text-zinc-950 font-bold text-xs sm:text-sm px-3.5 py-2 rounded-lg transition shadow-lg shadow-[#CCFF00]/10">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4"/></svg>
           <span>Novo Pedido</span>
         </button>
@@ -170,40 +184,47 @@
   </main>
 
   <!-- MOBILE BOTTOM NAVIGATION -->
-  <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-[#0d0d10]/95 backdrop-blur-md border-t border-[#27272a] z-30 grid grid-cols-5 h-16 px-1">
-    <button onclick="switchTab('producao')" data-tab="producao" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-[10px] font-medium relative">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-[#0d0d10]/95 backdrop-blur-md border-t border-[#27272a] z-30 grid grid-cols-6 h-16 px-0.5">
+    <button onclick="switchTab('producao')" data-tab="producao" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-[9px] font-medium relative">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
       <span>Produção</span>
-      <span id="badge-pendentes-mob" class="absolute top-1.5 right-3 w-4 h-4 rounded-full bg-amber-500 text-zinc-950 font-mono font-bold text-[9px] flex items-center justify-center">9</span>
+      <span id="badge-pendentes-mob" class="absolute top-1.5 right-2 w-4 h-4 rounded-full bg-amber-500 text-zinc-950 font-mono font-bold text-[9px] flex items-center justify-center">9</span>
     </button>
 
-    <button onclick="switchTab('compras')" data-tab="compras" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-[10px] font-medium relative">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+    <button onclick="switchTab('pronta')" data-tab="pronta" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-[9px] font-medium relative">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+      <span>Prontas</span>
+      <span id="badge-pronta-mob" class="hidden absolute top-1.5 right-2 w-4 h-4 rounded-full bg-[#CCFF00] text-zinc-950 font-mono font-bold text-[9px] flex items-center justify-center">0</span>
+    </button>
+
+    <button onclick="switchTab('compras')" data-tab="compras" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-[9px] font-medium relative">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
       <span>Compras</span>
-      <span id="badge-compras-mob" class="absolute top-1.5 right-3 w-4 h-4 rounded-full bg-red-500 text-white font-mono font-bold text-[9px] flex items-center justify-center">!</span>
+      <span id="badge-compras-mob" class="absolute top-1.5 right-2 w-4 h-4 rounded-full bg-red-500 text-white font-mono font-bold text-[9px] flex items-center justify-center">!</span>
     </button>
 
-    <button onclick="switchTab('estoque')" data-tab="estoque" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-[10px] font-medium">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+    <button onclick="switchTab('estoque')" data-tab="estoque" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-[9px] font-medium">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
       <span>Estoque</span>
     </button>
 
-    <button onclick="switchTab('financeiro')" data-tab="financeiro" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-[10px] font-medium relative">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-      <span>Financeiro</span>
+    <button onclick="switchTab('financeiro')" data-tab="financeiro" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-[9px] font-medium relative">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <span>Caixa</span>
     </button>
 
-    <button onclick="switchTab('historico')" data-tab="historico" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-[10px] font-medium">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-      <span>Histórico</span>
+    <button onclick="switchTab('historico')" data-tab="historico" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-[9px] font-medium">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <span>Entregues</span>
     </button>
   </nav>
 
   <script>
     // =========================================================================
-    // 1. DADOS INICIAIS REAIS DA PLANILHA 'ESTOQUE.xlsx' (KORAV)
+    // 1. PERSISTÊNCIA COMPATÍVEL COM DADOS JÁ ALIMENTADOS PELO USUÁRIO
     // =========================================================================
     const STORAGE_KEY = 'korav_os_v1_data';
+    const ALT_STORAGE_KEY = 'korav_erp_v1';
 
     function getDefaultData() {
       return {
@@ -212,8 +233,12 @@
           costInfantil: 18.99,
           costDtf: 12.00,
           defaultSalePrice: 129.90,
-          safetyStockPerSize: 0
+          safetyStockPerSize: 0,
+          photoFolder: './fotos/',
+          photoExt: 'png'
         },
+        customPhotos: {}, // { "Bellator": "data:image/..." } caso o usuário suba foto avulsa
+        prontaEntrega: [], // Peças já prensadas/prontas não vendidas
         // Estoque de Camisetas Lisas
         shirts: [
           { id: 'ov-preto', model: 'Oversized', color: 'Preto', sizes: { P: 5, M: 2, G: 3, GG: 1 } },
@@ -325,33 +350,133 @@
     let state = loadState();
     let currentTab = 'producao';
     let prodFilter = 'all'; // all, ready, missing
+    let prontaFilter = 'all'; // all, Oversized, Infantil
     let finFilter = 'all'; // all, pending, paid
     let histSearch = '';
+    let draggedOrderId = null;
+
+    function migrateState(parsed) {
+      const def = getDefaultData();
+      if (!parsed.settings) parsed.settings = def.settings;
+      if (!parsed.settings.photoFolder) parsed.settings.photoFolder = './fotos/';
+      if (!parsed.settings.photoExt) parsed.settings.photoExt = 'png';
+      if (!Array.isArray(parsed.prontaEntrega)) parsed.prontaEntrega = [];
+      if (!parsed.customPhotos) parsed.customPhotos = {};
+      if (!Array.isArray(parsed.shirts)) parsed.shirts = def.shirts;
+      if (!Array.isArray(parsed.prints)) parsed.prints = def.prints;
+      if (!Array.isArray(parsed.orders)) parsed.orders = def.orders;
+      return parsed;
+    }
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(ALT_STORAGE_KEY);
         if (!raw) {
           const def = getDefaultData();
           localStorage.setItem(STORAGE_KEY, JSON.stringify(def));
           return def;
         }
-        return JSON.parse(raw);
+        return migrateState(JSON.parse(raw));
       } catch (e) {
         return getDefaultData();
       }
     }
 
     function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const serialized = JSON.stringify(state);
+      localStorage.setItem(STORAGE_KEY, serialized);
+      localStorage.setItem(ALT_STORAGE_KEY, serialized);
       renderAll();
+    }
+
+    // =========================================================================
+    // SISTEMA INTELIGENTE DE FOTOS DAS CAMISAS POR NOME DA ESTAMPA
+    // =========================================================================
+    function getNormalizedFolder() {
+      let folder = (state.settings.photoFolder || './fotos/').trim();
+      if (!folder) folder = './fotos/';
+      if (!folder.endsWith('/')) folder += '/';
+      return folder;
+    }
+
+    function buildPhotoCandidates(printName) {
+      const folder = getNormalizedFolder();
+      const clean = (printName || '').trim();
+      const lower = clean.toLowerCase();
+      const slug = lower.replace(/\s+/g, '-');
+      const underscore = lower.replace(/\s+/g, '_');
+      const prefExt = (state.settings.photoExt || 'png').toLowerCase();
+      const exts = [prefExt, 'png', 'jpg', 'jpeg', 'webp'].filter((v, i, a) => a.indexOf(v) === i);
+
+      const names = [clean, lower, slug, underscore].filter((v, i, a) => v && a.indexOf(v) === i);
+      const urls = [];
+      names.forEach(n => {
+        exts.forEach(ext => {
+          urls.push(`${folder}${encodeURIComponent(n)}.${ext}`);
+        });
+      });
+      return urls;
+    }
+
+    function handleShirtImgError(imgEl) {
+      const candidates = JSON.parse(imgEl.dataset.candidates || '[]');
+      let idx = parseInt(imgEl.dataset.idx || '0', 10) + 1;
+      if (idx < candidates.length) {
+        imgEl.dataset.idx = idx;
+        imgEl.src = candidates[idx];
+      } else {
+        // Fallback visual limpo sem ícone de imagem quebrada
+        imgEl.classList.add('hidden');
+        if (imgEl.nextElementSibling) {
+          imgEl.nextElementSibling.classList.remove('hidden');
+        }
+      }
+    }
+
+    function renderShirtPhotoThumb(printName, sizeClass = 'w-12 h-12', clickable = true) {
+      const custom = state.customPhotos && state.customPhotos[printName];
+      const candidates = custom ? [custom] : buildPhotoCandidates(printName);
+      const firstUrl = candidates[0] || '';
+      const safeName = (printName || '').replace(/'/g, "\\'");
+      const initials = (printName || 'KV').slice(0, 2).toUpperCase();
+
+      return `
+        <div ${clickable ? `onclick="openPhotoLightbox('${safeName}')"` : ''} class="${sizeClass} rounded-lg bg-zinc-900 border border-zinc-700/80 overflow-hidden shrink-0 relative flex items-center justify-center ${clickable ? 'cursor-zoom-in hover:border-[#CCFF00] transition group' : ''}" title="Clique para ampliar foto (${printName})">
+          <img
+            src="${firstUrl}"
+            data-candidates='${JSON.stringify(candidates).replace(/'/g, "&apos;")}'
+            data-idx="0"
+            onerror="handleShirtImgError(this)"
+            alt="${printName}"
+            class="w-full h-full object-cover group-hover:scale-105 transition-transform"
+          />
+          <div class="hidden w-full h-full flex flex-col items-center justify-center bg-zinc-900 text-zinc-500 select-none">
+            <span class="font-mono font-bold text-xs text-zinc-400">${initials}</span>
+            <span class="text-[8px] font-mono uppercase tracking-tighter text-zinc-600">SEM FOTO</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function getColorSwatchHtml(color) {
+      const map = {
+        'Preto': '#111113',
+        'Off-White': '#f3efe6',
+        'Verde': '#1e4633',
+        'Marrom': '#4b3325',
+        'Branco': '#ffffff',
+        'Azul': '#1d4ed8',
+        'Cinza': '#71717a'
+      };
+      const hex = map[color] || '#52525b';
+      return `<span class="inline-block w-2.5 h-2.5 rounded-full border border-zinc-500/70 shrink-0" style="background-color:${hex}"></span>`;
     }
 
     // =========================================================================
     // 2. MOTOR DE INTELIGÊNCIA DE ESTOQUE & LISTA DE COMPRAS
     // =========================================================================
     function analyzeProduction() {
-      // Clonar estoque disponível para simular alocação sequencial na fila
+      // Clonar estoque disponível para simular alocação sequencial na fila (respeitando a prioridade!)
       const availShirts = {};
       state.shirts.forEach(s => {
         Object.entries(s.sizes).forEach(([sz, qty]) => {
@@ -364,42 +489,59 @@
         availPrints[p.name] = p.qty;
       });
 
+      // Contar estoque disponível na Pronta Entrega
+      const availPronta = {};
+      (state.prontaEntrega || []).forEach(item => {
+        if (item.qty > 0) {
+          const k = `${item.model}|${item.color}|${item.size}|${item.print.toLowerCase()}`;
+          availPronta[k] = (availPronta[k] || 0) + item.qty;
+        }
+      });
+
       // Contadores de demanda total dos pedidos pendentes
       const demandShirts = {};
       const demandPrints = {};
 
       const pendingOrders = state.orders.filter(o => o.prodStatus === 'pending');
 
-      const enrichedPending = pendingOrders.map(order => {
+      const enrichedPending = pendingOrders.map((order, priorityIdx) => {
         const shirtKey = `${order.model}|${order.color}|${order.size}`;
+        const prontaKey = `${order.model}|${order.color}|${order.size}|${order.print.toLowerCase()}`;
         demandShirts[shirtKey] = (demandShirts[shirtKey] || 0) + 1;
         demandPrints[order.print] = (demandPrints[order.print] || 0) + 1;
 
+        const shirtBefore = availShirts[shirtKey] || 0;
         let hasShirt = false;
-        if ((availShirts[shirtKey] || 0) > 0) {
+        if (shirtBefore > 0) {
           availShirts[shirtKey]--;
           hasShirt = true;
         }
 
+        const printBefore = availPrints[order.print] || 0;
         let hasPrint = false;
-        if ((availPrints[order.print] || 0) > 0) {
+        if (printBefore > 0) {
           availPrints[order.print]--;
           hasPrint = true;
         }
 
+        const hasProntaEntrega = (availPronta[prontaKey] || 0) > 0;
+
         return {
           ...order,
+          priorityNumber: priorityIdx + 1,
           hasShirt,
+          shirtStockBefore: shirtBefore,
           hasPrint,
+          printStockBefore: printBefore,
+          hasProntaEntrega,
           isReady: hasShirt && hasPrint
         };
       });
 
-      // Calcular déficit de Camisas Lisas (considerando estoque de segurança se configurado)
+      // Calcular déficit de Camisas Lisas
       const safety = Number(state.settings.safetyStockPerSize) || 0;
       const shirtsToBuy = [];
 
-      // Verificar todas as grades existentes + eventuais pedidos fora da grade
       const checkedShirtKeys = new Set();
       state.shirts.forEach(s => {
         Object.entries(s.sizes).forEach(([sz, stockQty]) => {
@@ -425,7 +567,6 @@
         });
       });
 
-      // Caso algum pedido peça cor/tamanho ainda não cadastrado no estoque
       Object.entries(demandShirts).forEach(([key, needed]) => {
         if (!checkedShirtKeys.has(key)) {
           const [model, color, size] = key.split('|');
@@ -507,7 +648,7 @@
         totalProdCost += itemCost;
       });
 
-      // Valor imobilizado no estoque atual
+      // Valor imobilizado no estoque atual (lisas + DTF + pronta entrega)
       let stockShirtsValue = 0;
       let totalShirtsCount = 0;
       state.shirts.forEach(s => {
@@ -525,14 +666,27 @@
         totalPrintsCount += p.qty;
       });
 
+      let prontaCount = 0;
+      let prontaSaleValue = 0;
+      let prontaCostValue = 0;
+      (state.prontaEntrega || []).forEach(item => {
+        const q = Number(item.qty) || 0;
+        prontaCount += q;
+        prontaSaleValue += q * (Number(item.price) || state.settings.defaultSalePrice);
+        const unit = (item.model === 'Infantil' ? state.settings.costInfantil : state.settings.costOversized) + state.settings.costDtf;
+        prontaCostValue += q * unit;
+      });
+
       return {
         received,
         receivable,
         totalRevenue,
         projectedProfit: totalRevenue - totalProdCost,
-        stockValue: stockShirtsValue + stockPrintsValue,
+        stockValue: stockShirtsValue + stockPrintsValue + prontaCostValue,
         totalShirtsCount,
-        totalPrintsCount
+        totalPrintsCount,
+        prontaCount,
+        prontaSaleValue
       };
     }
 
@@ -548,7 +702,7 @@
       const icon = document.getElementById('toast-icon');
       const text = document.getElementById('toast-msg');
       text.textContent = msg;
-      icon.className = type === 'error' ? 'text-red-400' : type === 'warn' ? 'text-amber-400' : 'text-emerald-400';
+      icon.className = type === 'error' ? 'text-red-400' : type === 'warn' ? 'text-amber-400' : 'text-[#CCFF00]';
       toast.classList.remove('hidden');
       clearTimeout(window._toastTimer);
       window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
@@ -571,7 +725,8 @@
     function switchTab(tab) {
       currentTab = tab;
       const titles = {
-        producao: 'Fila de Produção & Pedidos Ativos',
+        producao: 'Fila de Produção & Prioridades',
+        pronta: 'Pronta Entrega — Peças Prontas em Estoque',
         compras: 'Lista de Compras Automática (Déficit)',
         estoque: 'Controle de Estoque Físico',
         financeiro: 'Financeiro & Contas a Receber',
@@ -585,7 +740,6 @@
       const analysis = analyzeProduction();
       const fin = calculateFinance();
 
-      // Atualizar Badges de Navegação
       const pendingCount = analysis.enrichedPending.length;
       const shoppingAlerts = analysis.totalShirtsDeficit + analysis.totalPrintsDeficit;
       const debtorsCount = state.orders.filter(o => o.payStatus !== 'paid' && o.payStatus !== 'free').length;
@@ -593,6 +747,10 @@
 
       document.getElementById('badge-pendentes-desk').textContent = pendingCount;
       document.getElementById('badge-pendentes-mob').textContent = pendingCount;
+      document.getElementById('badge-pronta-desk').textContent = fin.prontaCount;
+      document.getElementById('badge-pronta-mob').textContent = fin.prontaCount;
+      document.getElementById('badge-pronta-mob').classList.toggle('hidden', fin.prontaCount === 0);
+
       document.getElementById('badge-compras-desk').textContent = shoppingAlerts > 0 ? shoppingAlerts : 'OK';
       document.getElementById('badge-compras-desk').className = shoppingAlerts > 0
         ? 'font-mono text-xs px-2 py-0.5 rounded-full bg-red-500/20 text-red-400'
@@ -603,7 +761,6 @@
       document.getElementById('badge-devedores-desk').textContent = debtorsCount;
       document.getElementById('badge-historico-desk').textContent = doneCount;
 
-      // Estilo ativo nos botões de navegação
       document.querySelectorAll('.nav-btn').forEach(btn => {
         const active = btn.dataset.tab === currentTab;
         btn.className = `nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
@@ -612,8 +769,8 @@
       });
       document.querySelectorAll('.mob-nav-btn').forEach(btn => {
         const active = btn.dataset.tab === currentTab;
-        btn.className = `mob-nav-btn flex flex-col items-center justify-center gap-1 text-[10px] font-medium relative ${
-          active ? 'text-emerald-400' : 'text-zinc-500'
+        btn.className = `mob-nav-btn flex flex-col items-center justify-center gap-1 text-[9px] font-medium relative ${
+          active ? 'text-[#CCFF00]' : 'text-zinc-500'
         }`;
       });
 
@@ -635,10 +792,13 @@
           <div class="text-lg sm:text-xl font-bold font-mono-num text-amber-400 mt-1">${formatBRL(fin.receivable)}</div>
         </div>
 
-        <div class="bg-[#18181b] border border-[#27272a] rounded-xl p-3.5">
-          <div class="text-[11px] font-mono uppercase text-zinc-400">Estoque Imobilizado</div>
-          <div class="text-lg sm:text-xl font-bold font-mono-num text-zinc-100 mt-1">${formatBRL(fin.stockValue)}</div>
-          <div class="text-[10px] font-mono text-zinc-500 mt-0.5">${fin.totalShirtsCount} camisas · ${fin.totalPrintsCount} DTFs</div>
+        <div onclick="switchTab('pronta')" class="cursor-pointer bg-[#18181b] hover:border-[#CCFF00]/50 border border-[#27272a] rounded-xl p-3.5 transition">
+          <div class="text-[11px] font-mono uppercase text-zinc-400 flex items-center justify-between">
+            <span>Pronta Entrega</span>
+            <span class="text-[10px] font-mono text-[#CCFF00]">VER →</span>
+          </div>
+          <div class="text-lg sm:text-xl font-bold font-mono-num text-[#CCFF00] mt-1">${fin.prontaCount} <span class="text-xs font-normal text-zinc-400">peças</span></div>
+          <div class="text-[10px] font-mono text-zinc-500 mt-0.5">Venda pot.: ${formatBRL(fin.prontaSaleValue)}</div>
         </div>
 
         <div onclick="switchTab('compras')" class="cursor-pointer bg-[#18181b] hover:border-red-500/50 border ${analysis.totalShoppingCost > 0 ? 'border-red-500/30' : 'border-[#27272a]'} rounded-xl p-3.5 transition">
@@ -651,15 +811,16 @@
         </div>
 
         <div class="col-span-2 sm:col-span-1 bg-[#18181b] border border-[#27272a] rounded-xl p-3.5">
-          <div class="text-[11px] font-mono uppercase text-zinc-400">Lucro Projetado Total</div>
+          <div class="text-[11px] font-mono uppercase text-zinc-400">Estoque Base + Lucro</div>
           <div class="text-lg sm:text-xl font-bold font-mono-num text-zinc-100 mt-1">${formatBRL(fin.projectedProfit)}</div>
-          <div class="text-[10px] font-mono text-zinc-500 mt-0.5">Receita: ${formatBRL(fin.totalRevenue)}</div>
+          <div class="text-[10px] font-mono text-zinc-500 mt-0.5">Custo Estoque: ${formatBRL(fin.stockValue)}</div>
         </div>
       `;
 
       // Render View Ativa
       const container = document.getElementById('view-container');
       if (currentTab === 'producao') renderProductionView(container, analysis);
+      else if (currentTab === 'pronta') renderProntaEntregaView(container);
       else if (currentTab === 'compras') renderShoppingView(container, analysis);
       else if (currentTab === 'estoque') renderStockView(container);
       else if (currentTab === 'financeiro') renderFinanceView(container);
@@ -667,7 +828,7 @@
     }
 
     // =========================================================================
-    // 5. ABA 1: FILA DE PRODUÇÃO (PEDIDOS ATIVOS)
+    // 5. ABA 1: FILA DE PRODUÇÃO EM LISTA ORDENÁVEL (PRIORIDADES + FOTOS)
     // =========================================================================
     function renderProductionView(container, analysis) {
       const list = analysis.enrichedPending.filter(item => {
@@ -680,114 +841,133 @@
       const missingCount = analysis.enrichedPending.length - readyCount;
 
       container.innerHTML = `
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
             <button onclick="prodFilter='all'; renderAll()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition whitespace-nowrap ${prodFilter === 'all' ? 'bg-zinc-100 text-zinc-950 border-zinc-100' : 'bg-[#18181b] text-zinc-400 border-[#27272a]'}">
-              Todos Pendentes (${analysis.enrichedPending.length})
+              Todos (${analysis.enrichedPending.length})
             </button>
             <button onclick="prodFilter='ready'; renderAll()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition whitespace-nowrap ${prodFilter === 'ready' ? 'bg-emerald-500 text-zinc-950 border-emerald-500' : 'bg-[#18181b] text-emerald-400 border-[#27272a]'}">
               Pronto p/ Prensar (${readyCount})
             </button>
             <button onclick="prodFilter='missing'; renderAll()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition whitespace-nowrap ${prodFilter === 'missing' ? 'bg-amber-500 text-zinc-950 border-amber-500' : 'bg-[#18181b] text-amber-400 border-[#27272a]'}">
-              Aguardando Insumo (${missingCount})
+              Falta Insumo (${missingCount})
             </button>
           </div>
 
-          ${missingCount > 0 ? `
-            <button onclick="switchTab('compras')" class="text-xs font-mono bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 px-3 py-2 rounded-lg flex items-center justify-center gap-2 transition">
-              <span>⚠ Faltam ${analysis.totalShirtsDeficit} camisas e ${analysis.totalPrintsDeficit} estampas → Ver Lista de Compras</span>
-            </button>
-          ` : ''}
+          <div class="flex items-center gap-2 text-[11px] font-mono text-zinc-400">
+            <span>Use ▲ ▼ ou arraste para definir a prioridade da prensa</span>
+          </div>
         </div>
 
         ${list.length === 0 ? `
           <div class="bg-[#18181b] border border-[#27272a] rounded-xl p-10 text-center">
             <p class="text-zinc-400 text-sm">Nenhum pedido nesta visualização.</p>
-            <button onclick="openNewOrderModal()" class="mt-4 px-4 py-2 bg-emerald-500 text-zinc-950 font-bold text-xs rounded-lg">+ Adicionar Pedido</button>
+            <button onclick="openNewOrderModal()" class="mt-4 px-4 py-2 bg-[#CCFF00] text-zinc-950 font-bold text-xs rounded-lg">+ Adicionar Pedido</button>
           </div>
         ` : `
-          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div class="bg-[#18181b] border border-[#27272a] rounded-xl divide-y divide-zinc-800/80 overflow-hidden">
             ${list.map((o, idx) => {
               const isPaid = o.payStatus === 'paid';
               const isPartial = o.payStatus === 'partial';
               const isFree = o.payStatus === 'free';
+              const isFirst = o.priorityNumber === 1;
+              const isLast = o.priorityNumber === analysis.enrichedPending.length;
+
               return `
-                <div class="bg-[#18181b] border ${o.isReady ? 'border-emerald-500/40' : 'border-[#27272a]'} rounded-xl p-4 flex flex-col justify-between gap-4 relative">
-                  <div>
-                    <!-- Topo Card -->
-                    <div class="flex items-start justify-between gap-2">
-                      <div>
-                        <div class="flex items-center gap-2">
-                          <span class="font-mono text-[11px] text-zinc-500">#${o.id}</span>
-                          <h3 class="font-bold text-base text-white">${o.client}</h3>
-                        </div>
-                        <p class="text-xs text-zinc-400 mt-0.5">${o.model} · <span class="text-zinc-200 font-medium">${o.color}</span> · Tam <span class="font-mono font-bold text-white bg-zinc-800 px-1.5 py-0.5 rounded">${o.size}</span></p>
-                      </div>
-
-                      <span class="font-mono text-[10px] font-bold uppercase px-2 py-1 rounded ${
-                        o.isReady
-                          ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                          : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
-                      }">
-                        ${o.isReady ? 'PRONTO P/ PRENSAR' : 'AGUARDANDO INSUMO'}
-                      </span>
+                <div
+                  draggable="true"
+                  ondragstart="handleOrderDragStart(event, ${o.id})"
+                  ondragover="handleOrderDragOver(event)"
+                  ondragleave="handleOrderDragLeave(event)"
+                  ondrop="handleOrderDrop(event, ${o.id})"
+                  class="p-3 sm:px-4 sm:py-3 hover:bg-zinc-900/70 transition flex flex-col lg:flex-row lg:items-center justify-between gap-3 ${o.isReady ? 'border-l-4 border-l-emerald-500' : 'border-l-4 border-l-amber-500/70'}"
+                >
+                  <!-- ESQUERDA: PRIORIDADE + SETAS + FOTO + DADOS PRINCIPAIS -->
+                  <div class="flex items-center gap-3 min-w-0 flex-1">
+                    <!-- Controles de Prioridade -->
+                    <div class="flex flex-col items-center justify-center shrink-0 bg-zinc-900 border border-zinc-800 rounded-lg px-1.5 py-1">
+                      <button onclick="moveOrderPriority(${o.id}, -1)" ${isFirst ? 'disabled' : ''} class="text-zinc-400 hover:text-[#CCFF00] disabled:opacity-20 disabled:pointer-events-none leading-none p-0.5" title="Subir prioridade">
+                        ▲
+                      </button>
+                      <span class="font-mono font-extrabold text-xs text-white my-0.5">#${o.priorityNumber}</span>
+                      <button onclick="moveOrderPriority(${o.id}, 1)" ${isLast ? 'disabled' : ''} class="text-zinc-400 hover:text-[#CCFF00] disabled:opacity-20 disabled:pointer-events-none leading-none p-0.5" title="Descer prioridade">
+                        ▼
+                      </button>
                     </div>
 
-                    <!-- Estampa Destaque -->
-                    <div class="mt-3 p-2.5 rounded-lg bg-zinc-900/90 border border-zinc-800/90 flex items-center justify-between">
-                      <div>
-                        <span class="text-[10px] font-mono uppercase text-zinc-500 block">Estampa DTF</span>
-                        <span class="text-sm font-bold text-zinc-100">${o.print}</span>
-                      </div>
-                      <span class="font-mono text-xs font-semibold ${isFree ? 'text-zinc-400' : isPaid ? 'text-emerald-400' : 'text-amber-400'}">
-                        ${isFree ? 'CORTESIA' : formatBRL(o.price)}
-                      </span>
-                    </div>
+                    <!-- Miniatura da Foto da Estampa -->
+                    ${renderShirtPhotoThumb(o.print, 'w-14 h-14 sm:w-12 sm:h-12', true)}
 
-                    <!-- Badges de Cruzamento de Estoque -->
-                    <div class="mt-3 grid grid-cols-2 gap-2">
-                      <div class="px-2.5 py-1.5 rounded-lg border text-xs flex items-center justify-between ${
-                        o.hasShirt
-                          ? 'bg-emerald-950/30 border-emerald-500/30 text-emerald-300'
-                          : 'bg-red-950/40 border-red-500/40 text-red-300'
-                      }">
-                        <span class="text-[11px]">Camisa Lisa</span>
-                        <span class="font-mono font-bold text-[10px]">${o.hasShirt ? '✓ ESTOQUE' : '✕ COMPRAR'}</span>
+                    <!-- Cliente, Camisa & Estampa -->
+                    <div class="min-w-0 flex-1">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="font-bold text-sm sm:text-base text-white truncate">${o.client}</span>
+                        <span class="font-mono text-[10px] text-zinc-500">ID #${o.id}</span>
+                        ${o.hasProntaEntrega ? `
+                          <button onclick="fulfillFromProntaEntrega(${o.id})" class="px-2 py-0.5 rounded bg-[#CCFF00]/20 hover:bg-[#CCFF00]/30 border border-[#CCFF00]/50 text-[#CCFF00] font-mono text-[10px] font-bold animate-pulse" title="Usar peça já pronta do estoque sem gastar camisa lisa/DTF">
+                            ⚡ USAR PRONTA ENTREGA
+                          </button>
+                        ` : ''}
                       </div>
 
-                      <div class="px-2.5 py-1.5 rounded-lg border text-xs flex items-center justify-between ${
-                        o.hasPrint
-                          ? 'bg-emerald-950/30 border-emerald-500/30 text-emerald-300'
-                          : 'bg-red-950/40 border-red-500/40 text-red-300'
-                      }">
-                        <span class="text-[11px]">Transfer DTF</span>
-                        <span class="font-mono font-bold text-[10px]">${o.hasPrint ? '✓ ESTOQUE' : '✕ IMPRIMIR'}</span>
+                      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs">
+                        <span class="inline-flex items-center gap-1.5 text-zinc-200 font-medium">
+                          ${getColorSwatchHtml(o.color)}
+                          <span>${o.model} ${o.color}</span>
+                          <span class="font-mono font-bold text-white bg-zinc-800 px-1.5 py-0.5 rounded text-[11px]">${o.size}</span>
+                        </span>
+
+                        <span class="text-zinc-500">•</span>
+
+                        <span class="font-bold text-[#CCFF00] tracking-wide">${o.print}</span>
                       </div>
                     </div>
                   </div>
 
-                  <!-- Ações do Pedido -->
-                  <div class="pt-3 border-t border-zinc-800/80 flex items-center justify-between gap-2">
-                    <button onclick="cycleOrderPayment(${o.id})" class="px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-semibold border transition ${
+                  <!-- DIREITA: STATUS ESTOQUE + FINANCEIRO + BOTÕES DE AÇÃO -->
+                  <div class="flex flex-wrap sm:flex-nowrap items-center justify-between lg:justify-end gap-2 pt-2 lg:pt-0 border-t lg:border-t-0 border-zinc-800/80">
+                    
+                    <!-- Badges de Estoque na Fila -->
+                    <div class="flex items-center gap-1.5">
+                      <span class="font-mono text-[10px] font-bold px-2 py-1 rounded border ${
+                        o.hasShirt
+                          ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-300'
+                          : 'bg-red-950/50 border-red-500/40 text-red-300'
+                      }">
+                        ${o.hasShirt ? `✓ Camisa (${o.shirtStockBefore})` : '✕ Camisa'}
+                      </span>
+
+                      <span class="font-mono text-[10px] font-bold px-2 py-1 rounded border ${
+                        o.hasPrint
+                          ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-300'
+                          : 'bg-red-950/50 border-red-500/40 text-red-300'
+                      }">
+                        ${o.hasPrint ? `✓ DTF (${o.printStockBefore})` : '✕ DTF'}
+                      </span>
+                    </div>
+
+                    <!-- Status Pagamento -->
+                    <button onclick="cycleOrderPayment(${o.id})" class="px-2 py-1 rounded text-[10px] font-mono font-bold border transition whitespace-nowrap ${
                       isFree ? 'bg-zinc-800 border-zinc-700 text-zinc-400' :
                       isPaid ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400' :
                       isPartial ? 'bg-blue-500/15 border-blue-500/30 text-blue-400' :
                       'bg-amber-500/15 border-amber-500/30 text-amber-400'
-                    }" title="Clique para alternar status de pagamento">
-                      ${isFree ? 'USO PRÓPRIO' : isPaid ? '● PAGO' : isPartial ? `◐ SINAL (${formatBRL(o.paidAmount)})` : '○ PGTO PENDENTE'}
+                    }" title="Alternar pagamento">
+                      ${isFree ? 'CORTESIA' : isPaid ? 'PAGO' : isPartial ? 'SINAL 50%' : 'PENDENTE'}
                     </button>
 
+                    <!-- Ações Rápidas -->
                     <div class="flex items-center gap-1.5">
-                      <button onclick="openEditOrderModal(${o.id})" class="p-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 hover:text-white" title="Editar Pedido">
+                      <button onclick="openEditOrderModal(${o.id})" class="p-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-400 hover:text-white" title="Editar Pedido">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                       </button>
 
-                      <button onclick="completeProduction(${o.id})" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+                      <button onclick="completeProduction(${o.id})" class="px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${
                         o.isReady
                           ? 'bg-emerald-500 hover:bg-emerald-400 text-zinc-950'
-                          : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700'
+                          : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700'
                       }">
-                        <span>✓ Prensar / Concluir</span>
+                        ✓ Prensar
                       </button>
                     </div>
                   </div>
@@ -797,6 +977,405 @@
           </div>
         `}
       `;
+    }
+
+    function moveOrderPriority(orderId, direction) {
+      // Pegar índices reais no array state.orders apenas entre pedidos pendentes
+      const pendingIndices = [];
+      state.orders.forEach((o, idx) => {
+        if (o.prodStatus === 'pending') pendingIndices.push(idx);
+      });
+
+      const posInPending = pendingIndices.findIndex(realIdx => state.orders[realIdx].id === orderId);
+      if (posInPending === -1) return;
+
+      const targetPos = posInPending + direction;
+      if (targetPos < 0 || targetPos >= pendingIndices.length) return;
+
+      const idxA = pendingIndices[posInPending];
+      const idxB = pendingIndices[targetPos];
+
+      const temp = state.orders[idxA];
+      state.orders[idxA] = state.orders[idxB];
+      state.orders[idxB] = temp;
+
+      saveState();
+      showToast(`Prioridade de ${temp.client} movida para #${targetPos + 1}`);
+    }
+
+    function handleOrderDragStart(e, orderId) {
+      draggedOrderId = orderId;
+      e.dataTransfer.effectAllowed = 'move';
+    }
+
+    function handleOrderDragOver(e) {
+      e.preventDefault();
+      e.currentTarget.classList.add('drag-over-row');
+    }
+
+    function handleOrderDragLeave(e) {
+      e.currentTarget.classList.remove('drag-over-row');
+    }
+
+    function handleOrderDrop(e, targetOrderId) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over-row');
+      if (!draggedOrderId || draggedOrderId === targetOrderId) return;
+
+      const fromIdx = state.orders.findIndex(o => o.id === draggedOrderId);
+      const toIdx = state.orders.findIndex(o => o.id === targetOrderId);
+      if (fromIdx === -1 || toIdx === -1) return;
+
+      const [moved] = state.orders.splice(fromIdx, 1);
+      state.orders.splice(toIdx, 0, moved);
+      draggedOrderId = null;
+      saveState();
+      showToast(`Ordem atualizada: ${moved.client} reposicionado!`);
+    }
+
+    function fulfillFromProntaEntrega(orderId) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+
+      const prontoItem = (state.prontaEntrega || []).find(p =>
+        p.qty > 0 &&
+        p.model === order.model &&
+        p.color === order.color &&
+        p.size === order.size &&
+        p.print.toLowerCase() === order.print.toLowerCase()
+      );
+
+      if (!prontoItem) {
+        showToast('Peça não encontrada na Pronta Entrega.', 'error');
+        return;
+      }
+
+      prontoItem.qty--;
+      if (prontoItem.qty <= 0) {
+        state.prontaEntrega = state.prontaEntrega.filter(p => p.id !== prontoItem.id);
+      }
+
+      order.prodStatus = 'done';
+      order.notes = (order.notes ? order.notes + ' | ' : '') + 'Atendido via Pronta Entrega';
+      saveState();
+      showToast(`Pedido de ${order.client} atendido com peça da Pronta Entrega!`);
+    }
+
+    // =========================================================================
+    // 6. NOVA ABA: PRONTA ENTREGA (PEÇAS PRONTAS NÃO VENDIDAS)
+    // =========================================================================
+    function renderProntaEntregaView(container) {
+      const items = (state.prontaEntrega || []).filter(item => {
+        if (prontaFilter === 'all') return true;
+        return item.model === prontaFilter;
+      });
+
+      const totalUnits = (state.prontaEntrega || []).reduce((acc, i) => acc + (Number(i.qty) || 0), 0);
+      const totalPotential = (state.prontaEntrega || []).reduce((acc, i) => acc + ((Number(i.qty) || 0) * (Number(i.price) || state.settings.defaultSalePrice)), 0);
+
+      container.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 bg-[#18181b] border border-[#27272a] p-4 rounded-xl">
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="font-bold text-base text-white">Estoque de Peças Prontas (Não Vendidas)</h3>
+              <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#CCFF00]/15 text-[#CCFF00] font-bold">${totalUnits} unid.</span>
+            </div>
+            <p class="text-xs text-zinc-400 mt-0.5">Camisetas já estampadas disponíveis para venda imediata · Potencial de caixa: <span class="font-mono font-bold text-emerald-400">${formatBRL(totalPotential)}</span></p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button onclick="openNewProntaModal()" class="px-4 py-2 rounded-lg bg-[#CCFF00] hover:bg-[#b8e600] text-zinc-950 font-bold text-xs flex items-center gap-1.5 transition">
+              <span>+ Registrar Peça Pronta</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 mb-4">
+          <button onclick="prontaFilter='all'; renderAll()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${prontaFilter === 'all' ? 'bg-zinc-100 text-zinc-950 border-zinc-100' : 'bg-[#18181b] text-zinc-400 border-[#27272a]'}">
+            Todas (${totalUnits})
+          </button>
+          <button onclick="prontaFilter='Oversized'; renderAll()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${prontaFilter === 'Oversized' ? 'bg-zinc-100 text-zinc-950 border-zinc-100' : 'bg-[#18181b] text-zinc-400 border-[#27272a]'}">
+            Oversized
+          </button>
+          <button onclick="prontaFilter='Infantil'; renderAll()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${prontaFilter === 'Infantil' ? 'bg-zinc-100 text-zinc-950 border-zinc-100' : 'bg-[#18181b] text-zinc-400 border-[#27272a]'}">
+            Infantil
+          </button>
+        </div>
+
+        ${items.length === 0 ? `
+          <div class="bg-[#18181b] border border-[#27272a] rounded-xl p-10 text-center">
+            <p class="text-zinc-400 text-sm">Nenhuma peça pronta cadastrada ainda.</p>
+            <p class="text-xs text-zinc-500 mt-1">Cadastre camisetas já prensadas que sobraram ou foram feitas para vitrine/estoque pronto.</p>
+            <button onclick="openNewProntaModal()" class="mt-4 px-4 py-2 bg-[#CCFF00] text-zinc-950 font-bold text-xs rounded-lg">+ Cadastrar Primeira Peça Pronta</button>
+          </div>
+        ` : `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            ${items.map(item => `
+              <div class="bg-[#18181b] border border-[#27272a] hover:border-zinc-700 rounded-xl p-4 flex flex-col justify-between gap-4">
+                <div class="flex items-start gap-3">
+                  ${renderShirtPhotoThumb(item.print, 'w-16 h-16', true)}
+                  <div class="min-w-0 flex-1">
+                    <span class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300">${item.model}</span>
+                    <h4 class="font-bold text-base text-white mt-1 truncate">${item.print}</h4>
+                    <div class="flex items-center gap-1.5 text-xs text-zinc-300 mt-0.5">
+                      ${getColorSwatchHtml(item.color)}
+                      <span>${item.color}</span>
+                      <span class="font-mono font-bold text-white bg-zinc-800 px-1.5 py-0.5 rounded">${item.size}</span>
+                    </div>
+                    ${item.notes ? `<p class="text-[11px] text-zinc-500 mt-1 truncate">${item.notes}</p>` : ''}
+                  </div>
+                </div>
+
+                <div class="pt-3 border-t border-zinc-800/80 space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="font-mono text-xs text-emerald-400 font-bold">${formatBRL(item.price)}</span>
+                    <div class="flex items-center gap-1.5">
+                      <button onclick="adjustProntaQty('${item.id}', -1)" class="w-7 h-7 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 font-bold">-</button>
+                      <span class="font-mono font-bold text-sm w-7 text-center text-[#CCFF00]">${item.qty}</span>
+                      <button onclick="adjustProntaQty('${item.id}', 1)" class="w-7 h-7 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 font-bold">+</button>
+                    </div>
+                  </div>
+
+                  <button onclick="openSellProntaModal('${item.id}')" class="w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs transition flex items-center justify-center gap-1.5">
+                    <span>✓ Vender / Vincular Cliente</span>
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `}
+      `;
+    }
+
+    function adjustProntaQty(id, delta) {
+      const idx = (state.prontaEntrega || []).findIndex(i => i.id === id);
+      if (idx === -1) return;
+      state.prontaEntrega[idx].qty += delta;
+      if (state.prontaEntrega[idx].qty <= 0) {
+        state.prontaEntrega.splice(idx, 1);
+      }
+      saveState();
+    }
+
+    function openNewProntaModal() {
+      const colors = [...new Set(state.shirts.map(s => s.color))];
+      const prints = state.prints.map(p => p.name);
+
+      openModal(`
+        <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+          <h3 class="font-bold text-base text-white">Registrar Peça Pronta (Estoque)</h3>
+          <button onclick="closeModal()" class="text-zinc-400 hover:text-white text-lg">✕</button>
+        </div>
+
+        <form onsubmit="submitNewPronta(event)" class="mt-4 space-y-3.5">
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-xs font-mono text-zinc-400 mb-1">MODELO</label>
+              <select id="pe-model" onchange="updateProntaSizeOptions()" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm text-white">
+                <option value="Oversized">Oversized</option>
+                <option value="Infantil">Infantil</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-mono text-zinc-400 mb-1">COR</label>
+              <select id="pe-color" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm text-white">
+                ${colors.map(c => `<option value="${c}">${c}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-mono text-zinc-400 mb-1">TAMANHO</label>
+              <select id="pe-size" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm text-white font-mono">
+                <option value="P">P</option>
+                <option value="M" selected>M</option>
+                <option value="G">G</option>
+                <option value="GG">GG</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-mono text-zinc-400 mb-1">ESTAMPA</label>
+              <input type="text" id="pe-print" list="pe-prints-list" required placeholder="Ex: Bellator, Throne..." class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white" />
+              <datalist id="pe-prints-list">
+                ${prints.map(p => `<option value="${p}">`).join('')}
+              </datalist>
+            </div>
+            <div>
+              <label class="block text-xs font-mono text-zinc-400 mb-1">QTD PRONTA</label>
+              <input type="number" id="pe-qty" min="1" max="50" value="1" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono text-white" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-mono text-zinc-400 mb-1">PREÇO DE VENDA (R$)</label>
+              <input type="number" step="0.01" id="pe-price" value="${state.settings.defaultSalePrice}" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-mono text-zinc-400 mb-1">OBS / LOCALIZAÇÃO</label>
+              <input type="text" id="pe-notes" placeholder="Ex: Arara 1, Sobra lote..." class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white" />
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2 text-xs text-zinc-300 pt-1 cursor-pointer">
+            <input type="checkbox" id="pe-deduct-base" class="rounded bg-zinc-900 border-zinc-700" />
+            <span>Descontar também 1 camisa lisa + 1 DTF do estoque base</span>
+          </label>
+
+          <div class="pt-3 flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300 text-xs font-semibold">Cancelar</button>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-[#CCFF00] text-zinc-950 text-xs font-bold">Salvar na Pronta Entrega</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function updateProntaSizeOptions() {
+      const model = document.getElementById('pe-model').value;
+      const sizeEl = document.getElementById('pe-size');
+      if (model === 'Infantil') {
+        sizeEl.innerHTML = `<option value="6A">6A</option><option value="8A">8A</option><option value="10A">10A</option><option value="12A">12A</option>`;
+      } else {
+        sizeEl.innerHTML = `<option value="P">P</option><option value="M" selected>M</option><option value="G">G</option><option value="GG">GG</option>`;
+      }
+    }
+
+    function submitNewPronta(e) {
+      e.preventDefault();
+      const model = document.getElementById('pe-model').value;
+      const color = document.getElementById('pe-color').value;
+      const size = document.getElementById('pe-size').value;
+      const print = document.getElementById('pe-print').value.trim();
+      const qty = parseInt(document.getElementById('pe-qty').value, 10) || 1;
+      const price = parseFloat(document.getElementById('pe-price').value) || state.settings.defaultSalePrice;
+      const notes = document.getElementById('pe-notes').value.trim();
+      const deductBase = document.getElementById('pe-deduct-base').checked;
+
+      if (!state.prontaEntrega) state.prontaEntrega = [];
+
+      // Se já existe combinação idêntica, somar quantidade
+      const existing = state.prontaEntrega.find(i =>
+        i.model === model && i.color === color && i.size === size && i.print.toLowerCase() === print.toLowerCase()
+      );
+
+      if (existing) {
+        existing.qty += qty;
+        existing.price = price;
+        if (notes) existing.notes = notes;
+      } else {
+        state.prontaEntrega.unshift({
+          id: 'pe-' + Date.now(),
+          model,
+          color,
+          size,
+          print,
+          qty,
+          price,
+          notes
+        });
+      }
+
+      if (deductBase) {
+        const shirtGroup = state.shirts.find(s => s.model === model && s.color === color);
+        if (shirtGroup && (shirtGroup.sizes[size] || 0) > 0) {
+          shirtGroup.sizes[size] = Math.max(0, shirtGroup.sizes[size] - qty);
+        }
+        const printItem = state.prints.find(p => p.name.toLowerCase() === print.toLowerCase());
+        if (printItem && printItem.qty > 0) {
+          printItem.qty = Math.max(0, printItem.qty - qty);
+        }
+      }
+
+      closeModal();
+      saveState();
+      showToast(`${qty}x ${model} ${color} (${print}) adicionada à Pronta Entrega!`);
+    }
+
+    function openSellProntaModal(prontaId) {
+      const item = (state.prontaEntrega || []).find(i => i.id === prontaId);
+      if (!item) return;
+
+      openModal(`
+        <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+          <h3 class="font-bold text-base text-white">Vender Peça da Pronta Entrega</h3>
+          <button onclick="closeModal()" class="text-zinc-400 hover:text-white text-lg">✕</button>
+        </div>
+
+        <div class="mt-3 p-3 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center gap-3">
+          ${renderShirtPhotoThumb(item.print, 'w-12 h-12', false)}
+          <div>
+            <div class="font-bold text-sm text-white">${item.print}</div>
+            <div class="text-xs text-zinc-400">${item.model} ${item.color} · Tam <strong class="text-white">${item.size}</strong></div>
+          </div>
+        </div>
+
+        <form onsubmit="submitSellPronta(event, '${item.id}')" class="mt-4 space-y-3.5">
+          <div>
+            <label class="block text-xs font-mono text-zinc-400 mb-1">NOME DO COMPRADOR</label>
+            <input type="text" id="sell-client" required placeholder="Nome do cliente..." class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-[#CCFF00]" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-mono text-zinc-400 mb-1">VALOR FINAL (R$)</label>
+              <input type="number" step="0.01" id="sell-price" value="${item.price}" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-mono text-zinc-400 mb-1">PAGAMENTO</label>
+              <select id="sell-pay" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm text-white">
+                <option value="paid">Pago 100%</option>
+                <option value="pending">Pendente (Fiado/Pix depois)</option>
+                <option value="partial">Sinal 50%</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="pt-2 flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300 text-xs">Cancelar</button>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-500 text-zinc-950 font-bold text-xs">Confirmar Venda</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitSellPronta(e, prontaId) {
+      e.preventDefault();
+      const idx = (state.prontaEntrega || []).findIndex(i => i.id === prontaId);
+      if (idx === -1) return;
+
+      const item = state.prontaEntrega[idx];
+      const client = document.getElementById('sell-client').value.trim();
+      const price = parseFloat(document.getElementById('sell-price').value) || 0;
+      const payStatus = document.getElementById('sell-pay').value;
+      const paidAmount = payStatus === 'paid' ? price : payStatus === 'partial' ? Number((price / 2).toFixed(2)) : 0;
+
+      // Dar baixa na pronta entrega
+      item.qty--;
+      if (item.qty <= 0) {
+        state.prontaEntrega.splice(idx, 1);
+      }
+
+      // Registrar no histórico / financeiro como pedido entregue
+      const maxId = state.orders.reduce((m, o) => Math.max(m, o.id), 0) + 1;
+      state.orders.unshift({
+        id: maxId,
+        client,
+        model: item.model,
+        color: item.color,
+        size: item.size,
+        print: item.print,
+        prodStatus: 'done',
+        payStatus,
+        price,
+        paidAmount,
+        date: new Date().toISOString().slice(0, 10),
+        notes: 'Venda Pronta Entrega'
+      });
+
+      closeModal();
+      saveState();
+      showToast(`Venda registrada para ${client}!`);
     }
 
     function completeProduction(orderId) {
@@ -1074,7 +1653,7 @@
             <div class="flex items-center justify-between">
               <div>
                 <h3 class="font-bold text-base text-white">Estampas (Transfers DTF)</h3>
-                <p class="text-xs text-zinc-400">Transfers prontos para prensar</p>
+                <p class="text-xs text-zinc-400">Clique na foto para ampliar ou vincular imagem</p>
               </div>
               <button onclick="openAddPrintModal()" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-semibold text-zinc-200">
                 + Nova Estampa
@@ -1083,9 +1662,15 @@
 
             <div class="bg-[#18181b] border border-[#27272a] rounded-xl divide-y divide-zinc-800/80">
               ${state.prints.map((p, idx) => `
-                <div class="px-4 py-2.5 flex items-center justify-between hover:bg-zinc-900/50">
-                  <span class="text-sm font-medium ${p.qty > 0 ? 'text-white' : 'text-zinc-400'}">${p.name}</span>
-                  <div class="flex items-center gap-2">
+                <div class="px-4 py-2.5 flex items-center justify-between hover:bg-zinc-900/50 gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    ${renderShirtPhotoThumb(p.name, 'w-10 h-10', true)}
+                    <div class="min-w-0">
+                      <span class="text-sm font-medium block truncate ${p.qty > 0 ? 'text-white' : 'text-zinc-400'}">${p.name}</span>
+                      <span class="text-[10px] font-mono text-zinc-600 block truncate">${getNormalizedFolder()}${p.name}.${state.settings.photoExt || 'png'}</span>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
                     <button onclick="updatePrintQty(${idx}, -1)" class="w-7 h-7 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 font-bold">-</button>
                     <span class="font-mono font-bold text-sm w-7 text-center ${p.qty > 0 ? 'text-emerald-400' : 'text-zinc-600'}">${p.qty}</span>
                     <button onclick="updatePrintQty(${idx}, 1)" class="w-7 h-7 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 font-bold">+</button>
@@ -1112,116 +1697,108 @@
     }
 
     // =========================================================================
-    // 8. ABA 4: FINANCEIRO & CLIENTES (QUEM PAGOU / QUEM FALTA PAGAR)
+    // 8. ABA 4: FINANCEIRO & CONTAS A RECEBER
     // =========================================================================
     function renderFinanceView(container) {
-      // Agrupar pedidos por cliente
-      const byClient = {};
+      const clientMap = {};
       state.orders.forEach(o => {
-        if (!byClient[o.client]) {
-          byClient[o.client] = {
-            client: o.client,
-            orders: [],
-            totalPrice: 0,
-            totalPaid: 0,
-            pendingCount: 0
-          };
+        if (!clientMap[o.client]) {
+          clientMap[o.client] = { client: o.client, orders: [], total: 0, paid: 0, debt: 0 };
         }
-        const c = byClient[o.client];
-        c.orders.push(o);
-        if (o.payStatus !== 'free') {
-          const p = Number(o.price) || 0;
-          const paid = o.payStatus === 'paid' ? p : (Number(o.paidAmount) || 0);
-          c.totalPrice += p;
-          c.totalPaid += paid;
-          if (p - paid > 0.01) c.pendingCount++;
-        }
+        const price = o.payStatus === 'free' ? 0 : (Number(o.price) || 0);
+        const paid = o.payStatus === 'free' ? 0 : o.payStatus === 'paid' ? price : (Number(o.paidAmount) || 0);
+        const debt = Math.max(0, price - paid);
+        clientMap[o.client].orders.push(o);
+        clientMap[o.client].total += price;
+        clientMap[o.client].paid += paid;
+        clientMap[o.client].debt += debt;
       });
 
-      let clientsList = Object.values(byClient).sort((a, b) => {
-        const debtA = a.totalPrice - a.totalPaid;
-        const debtB = b.totalPrice - b.totalPaid;
-        if (debtB !== debtA) return debtB - debtA; // Quem deve aparece no topo
-        return b.totalPrice - a.totalPrice;
-      });
-
-      if (finFilter === 'pending') {
-        clientsList = clientsList.filter(c => (c.totalPrice - c.totalPaid) > 0.01);
-      } else if (finFilter === 'paid') {
-        clientsList = clientsList.filter(c => (c.totalPrice - c.totalPaid) <= 0.01 && c.totalPrice > 0);
-      }
+      const clientsList = Object.values(clientMap)
+        .filter(c => {
+          if (finFilter === 'pending') return c.debt > 0;
+          if (finFilter === 'paid') return c.debt === 0 && c.total > 0;
+          return true;
+        })
+        .sort((a, b) => b.debt - a.debt || a.client.localeCompare(b.client));
 
       container.innerHTML = `
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 bg-[#18181b] border border-[#27272a] p-4 rounded-xl">
           <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
-            <button onclick="finFilter='all'; renderAll()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition whitespace-nowrap ${finFilter === 'all' ? 'bg-zinc-100 text-zinc-950 border-zinc-100' : 'bg-[#18181b] text-zinc-400 border-[#27272a]'}">
-              Todos Clientes (${Object.keys(byClient).length})
+            <button onclick="finFilter='all'; renderAll()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition whitespace-nowrap ${finFilter === 'all' ? 'bg-zinc-100 text-zinc-950 border-zinc-100' : 'bg-zinc-900 text-zinc-400 border-zinc-800'}">
+              Todos Clientes (${Object.keys(clientMap).length})
             </button>
-            <button onclick="finFilter='pending'; renderAll()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition whitespace-nowrap ${finFilter === 'pending' ? 'bg-amber-500 text-zinc-950 border-amber-500' : 'bg-[#18181b] text-amber-400 border-[#27272a]'}">
-              Com Saldo Devedor
+            <button onclick="finFilter='pending'; renderAll()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition whitespace-nowrap ${finFilter === 'pending' ? 'bg-amber-500 text-zinc-950 border-amber-500' : 'bg-zinc-900 text-amber-400 border-zinc-800'}">
+              Em Aberto / Devedores
             </button>
-            <button onclick="finFilter='paid'; renderAll()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition whitespace-nowrap ${finFilter === 'paid' ? 'bg-emerald-500 text-zinc-950 border-emerald-500' : 'bg-[#18181b] text-emerald-400 border-[#27272a]'}">
-              100% Quitados
+            <button onclick="finFilter='paid'; renderAll()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition whitespace-nowrap ${finFilter === 'paid' ? 'bg-emerald-500 text-zinc-950 border-emerald-500' : 'bg-zinc-900 text-emerald-400 border-zinc-800'}">
+              Quitados
             </button>
           </div>
 
-          <button onclick="exportFinancialJSON()" class="px-3.5 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-mono font-semibold text-emerald-400 flex items-center justify-center gap-2 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-            Exportar JSON p/ Sistema Financeiro
+          <button onclick="exportFinanceJSON()" class="px-3.5 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-mono font-semibold text-zinc-200 transition">
+            ↓ Exportar JSON Financeiro
           </button>
         </div>
 
         <div class="space-y-3">
-          ${clientsList.map(c => {
-            const debt = Math.max(0, c.totalPrice - c.totalPaid);
-            const isFreeOnly = c.totalPrice === 0;
-            return `
-              <div class="bg-[#18181b] border ${debt > 0 ? 'border-amber-500/30' : 'border-[#27272a]'} rounded-xl p-4">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <div class="flex items-center gap-2.5">
-                      <h4 class="font-bold text-base text-white">${c.client}</h4>
-                      <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-300">${c.orders.length} ${c.orders.length === 1 ? 'peça' : 'peças'}</span>
-                      ${isFreeOnly ? `<span class="font-mono text-[10px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-400">USO PRÓPRIO</span>` :
-                        debt > 0 ? `<span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/15 text-amber-400">FALTA ${formatBRL(debt)}</span>` :
-                        `<span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400">✓ QUITADO</span>`
-                      }
-                    </div>
-                    <div class="mt-2 flex flex-wrap gap-1.5">
-                      ${c.orders.map(o => `
-                        <span onclick="openEditOrderModal(${o.id})" class="cursor-pointer text-[11px] px-2 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 flex items-center gap-1.5" title="Clique para editar valor ou status">
-                          <span>${o.color} ${o.size} (${o.print})</span>
-                          <span class="font-mono text-[10px] ${o.payStatus === 'paid' ? 'text-emerald-400' : o.payStatus === 'free' ? 'text-zinc-500' : 'text-amber-400'}">
-                            ${o.payStatus === 'paid' ? '✓' : o.payStatus === 'free' ? '—' : 'R$'}
-                          </span>
+          ${clientsList.map(c => `
+            <div class="bg-[#18181b] border ${c.debt > 0 ? 'border-amber-500/30' : 'border-[#27272a]'} rounded-xl p-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-800/80">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <h4 class="font-bold text-base text-white">${c.client}</h4>
+                    <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-zinc-900 text-zinc-400">${c.orders.length} peça(s)</span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-3 mt-1 text-xs font-mono">
+                    <span class="text-zinc-400">Total: <strong class="text-zinc-200">${formatBRL(c.total)}</strong></span>
+                    <span class="text-emerald-400">Pago: <strong>${formatBRL(c.paid)}</strong></span>
+                    ${c.debt > 0 ? `<span class="text-amber-400">Falta: <strong>${formatBRL(c.debt)}</strong></span>` : `<span class="text-emerald-400">✓ QUITADO</span>`}
+                  </div>
+                </div>
+
+                ${c.debt > 0 ? `
+                  <div class="flex items-center gap-2">
+                    <button onclick="copyBillingWhatsApp('${c.client.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-semibold text-zinc-200">
+                      Copiar Cobrança
+                    </button>
+                    <button onclick="markClientAllPaid('${c.client.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs">
+                      ✓ Quitar Tudo
+                    </button>
+                  </div>
+                ` : ''}
+              </div>
+
+              <div class="mt-3 divide-y divide-zinc-800/60">
+                ${c.orders.map(o => `
+                  <div class="py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center gap-2">
+                      ${renderShirtPhotoThumb(o.print, 'w-8 h-8', true)}
+                      <div>
+                        <span class="font-semibold text-zinc-200">${o.print}</span>
+                        <span class="text-zinc-500 ml-1">(${o.model} ${o.color} ${o.size})</span>
+                        <span class="font-mono text-[10px] ml-1.5 px-1.5 py-0.5 rounded ${o.prodStatus === 'done' ? 'bg-zinc-800 text-zinc-400' : 'bg-amber-500/15 text-amber-400'}">
+                          ${o.prodStatus === 'done' ? 'Entregue' : 'Na Fila'}
                         </span>
-                      `).join('')}
+                      </div>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                      <span class="font-mono text-zinc-300">${o.payStatus === 'free' ? 'Cortesia' : formatBRL(o.price)}</span>
+                      <button onclick="cycleOrderPayment(${o.id})" class="px-2 py-1 rounded font-mono text-[10px] font-bold border ${
+                        o.payStatus === 'free' ? 'bg-zinc-800 border-zinc-700 text-zinc-400' :
+                        o.payStatus === 'paid' ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400' :
+                        o.payStatus === 'partial' ? 'bg-blue-500/15 border-blue-500/30 text-blue-400' :
+                        'bg-amber-500/15 border-amber-500/30 text-amber-400'
+                      }">
+                        ${o.payStatus === 'free' ? 'CORTESIA' : o.payStatus === 'paid' ? 'PAGO' : o.payStatus === 'partial' ? `SINAL (${formatBRL(o.paidAmount)})` : 'PENDENTE'}
+                      </button>
                     </div>
                   </div>
-
-                  ${!isFreeOnly ? `
-                    <div class="flex items-center justify-between sm:justify-end gap-3 pt-3 sm:pt-0 border-t sm:border-t-0 border-zinc-800">
-                      <div class="text-left sm:text-right font-mono">
-                        <div class="text-[10px] text-zinc-500">PAGO / TOTAL</div>
-                        <div class="text-xs font-bold text-zinc-200">${formatBRL(c.totalPaid)} / ${formatBRL(c.totalPrice)}</div>
-                      </div>
-
-                      ${debt > 0 ? `
-                        <div class="flex items-center gap-1.5">
-                          <button onclick="copyClientBillingMessage('${c.client.replace(/'/g, "\\'")}')" class="px-2.5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-medium text-zinc-200" title="Copiar mensagem de cobrança WhatsApp">
-                            Cobrar WA
-                          </button>
-                          <button onclick="markClientAllPaid('${c.client.replace(/'/g, "\\'")}')" class="px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs">
-                            Quitar Tudo
-                          </button>
-                        </div>
-                      ` : ''}
-                    </div>
-                  ` : ''}
-                </div>
+                `).join('')}
               </div>
-            `;
-          }).join('')}
+            </div>
+          `).join('')}
         </div>
       `;
     }
@@ -1234,132 +1811,242 @@
         }
       });
       saveState();
-      showToast(`Todos os pedidos de ${clientName} marcados como PAGOS!`);
+      showToast(`Todos os pedidos de ${clientName} foram quitados!`);
     }
 
-    function copyClientBillingMessage(clientName) {
-      const clientOrders = state.orders.filter(o => o.client === clientName && o.payStatus !== 'paid' && o.payStatus !== 'free');
-      if (clientOrders.length === 0) return;
+    function copyBillingWhatsApp(clientName) {
+      const pending = state.orders.filter(o => o.client === clientName && o.payStatus !== 'paid' && o.payStatus !== 'free');
+      if (!pending.length) return;
       let totalDebt = 0;
-      const lines = clientOrders.map(o => {
-        const debt = (Number(o.price) || 0) - (Number(o.paidAmount) || 0);
-        totalDebt += debt;
-        return `• ${o.model} ${o.color} (${o.size}) — Estampa *${o.print}*: ${formatBRL(debt)}`;
+      let msg = `Fala *${clientName}*, tudo certo? Segue o resumo do seu pedido na *KORAV*:\n\n`;
+      pending.forEach(o => {
+        const price = Number(o.price) || 0;
+        const paid = Number(o.paidAmount) || 0;
+        const rest = Math.max(0, price - paid);
+        totalDebt += rest;
+        msg += `• 1x ${o.model} ${o.color} (${o.size}) — *${o.print}* | Resta: ${formatBRL(rest)}\n`;
       });
-
-      const msg = `Fala ${clientName}, tudo certo? Passando para confirmar seu pedido na *KORAV*:\n\n${lines.join('\n')}\n\n*Valor pendente:* ${formatBRL(totalDebt)}\nQualquer dúvida me avisa!`;
+      msg += `\n*Total pendente:* ${formatBRL(totalDebt)}`;
       copyTextFallback(msg);
-      showToast(`Resumo de cobrança de ${clientName} copiado!`);
+      showToast(`Cobrança de ${clientName} copiada para o WhatsApp!`);
     }
 
-    function exportFinancialJSON() {
-      const exportPayload = {
+    function exportFinanceJSON() {
+      const fin = calculateFinance();
+      const payload = {
         brand: 'KORAV',
-        exported_at: new Date().toISOString(),
-        summary: calculateFinance(),
-        transactions: state.orders.map(o => {
-          const unitCost = (o.model === 'Infantil' ? state.settings.costInfantil : state.settings.costOversized) + state.settings.costDtf;
-          const total = o.payStatus === 'free' ? 0 : Number(o.price) || 0;
-          const paid = o.payStatus === 'paid' ? total : o.payStatus === 'free' ? 0 : Number(o.paidAmount) || 0;
-          return {
-            id: o.id,
-            date: o.date,
-            client: o.client,
-            item: `${o.model} ${o.color} ${o.size} - ${o.print}`,
-            production_status: o.prodStatus,
-            payment_status: o.payStatus,
-            total_amount: total,
-            paid_amount: paid,
-            pending_amount: Math.max(0, total - paid),
-            production_cost: unitCost,
-            net_profit: total - unitCost
-          };
-        })
+        exportedAt: new Date().toISOString(),
+        summary: fin,
+        transactions: state.orders.map(o => ({
+          id: o.id,
+          date: o.date,
+          client: o.client,
+          item: `${o.model} ${o.color} ${o.size} - ${o.print}`,
+          status: o.payStatus,
+          totalPrice: o.price,
+          paidAmount: o.paidAmount,
+          balanceDue: o.payStatus === 'free' ? 0 : Math.max(0, (Number(o.price) || 0) - (Number(o.paidAmount) || 0))
+        }))
       };
-
-      const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `korav-financeiro-${new Date().toISOString().slice(0,10)}.json`;
+      a.download = `korav-financeiro-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast('JSON Financeiro exportado com sucesso!');
+      showToast('JSON Financeiro exportado!');
     }
 
     // =========================================================================
     // 9. ABA 5: HISTÓRICO DE PEDIDOS ENTREGUES
     // =========================================================================
     function renderHistoryView(container) {
-      const doneOrders = state.orders
-        .filter(o => o.prodStatus === 'done')
-        .filter(o => {
-          if (!histSearch.trim()) return true;
-          const q = histSearch.toLowerCase();
-          return o.client.toLowerCase().includes(q) ||
-                 o.print.toLowerCase().includes(q) ||
-                 o.color.toLowerCase().includes(q) ||
-                 o.size.toLowerCase().includes(q);
-        });
+      const doneOrders = state.orders.filter(o => {
+        if (o.prodStatus !== 'done') return false;
+        if (!histSearch.trim()) return true;
+        const q = histSearch.toLowerCase();
+        return (
+          o.client.toLowerCase().includes(q) ||
+          o.print.toLowerCase().includes(q) ||
+          o.color.toLowerCase().includes(q) ||
+          o.size.toLowerCase().includes(q)
+        );
+      });
 
       container.innerHTML = `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-          <input type="text" value="${histSearch}" oninput="histSearch=this.value; renderAll()" placeholder="Buscar por cliente, estampa, cor ou tamanho..." class="w-full sm:max-w-md bg-[#18181b] border border-[#27272a] focus:border-emerald-500 rounded-lg px-3.5 py-2 text-sm text-white outline-none" />
-          <span class="font-mono text-xs text-zinc-400">${doneOrders.length} pedidos concluídos</span>
+          <input
+            type="text"
+            value="${histSearch}"
+            oninput="histSearch=this.value; renderAll()"
+            placeholder="Buscar por cliente, estampa, cor ou tamanho..."
+            class="w-full sm:max-w-md bg-[#18181b] border border-[#27272a] focus:border-[#CCFF00] rounded-lg px-3.5 py-2 text-sm text-white outline-none"
+          />
+          <span class="font-mono text-xs text-zinc-400">${doneOrders.length} peça(s) entregues</span>
         </div>
 
-        <div class="bg-[#18181b] border border-[#27272a] rounded-xl overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="border-b border-[#27272a] text-[11px] font-mono uppercase text-zinc-500">
-                <th class="py-3 px-4">Cliente</th>
-                <th class="py-3 px-4">Peça</th>
-                <th class="py-3 px-4">Estampa</th>
-                <th class="py-3 px-4">Valor</th>
-                <th class="py-3 px-4">Pagamento</th>
-                <th class="py-3 px-4 text-right">Ações</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-zinc-800/70 text-sm">
-              ${doneOrders.map(o => `
-                <tr class="hover:bg-zinc-900/50">
-                  <td class="py-3 px-4 font-semibold text-white whitespace-nowrap">${o.client}</td>
-                  <td class="py-3 px-4 text-zinc-300 whitespace-nowrap">${o.model} ${o.color} <span class="font-mono text-xs bg-zinc-800 px-1.5 py-0.5 rounded">${o.size}</span></td>
-                  <td class="py-3 px-4 font-medium text-zinc-200 whitespace-nowrap">${o.print}</td>
-                  <td class="py-3 px-4 font-mono text-xs text-zinc-300 whitespace-nowrap">${o.payStatus === 'free' ? 'Cortesia' : formatBRL(o.price)}</td>
-                  <td class="py-3 px-4 whitespace-nowrap">
-                    <button onclick="cycleOrderPayment(${o.id})" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded ${
-                      o.payStatus === 'free' ? 'bg-zinc-800 text-zinc-400' :
-                      o.payStatus === 'paid' ? 'bg-emerald-500/15 text-emerald-400' :
-                      o.payStatus === 'partial' ? 'bg-blue-500/15 text-blue-400' :
-                      'bg-amber-500/15 text-amber-400'
-                    }">
-                      ${o.payStatus === 'free' ? 'USO PRÓPRIO' : o.payStatus === 'paid' ? 'PAGO' : o.payStatus === 'partial' ? 'SINAL 50%' : 'PENDENTE'}
-                    </button>
-                  </td>
-                  <td class="py-3 px-4 text-right whitespace-nowrap">
-                    <button onclick="reopenProduction(${o.id})" class="text-xs text-zinc-400 hover:text-amber-400 underline mr-3" title="Voltar para fila de produção">Reabrir</button>
-                    <button onclick="openEditOrderModal(${o.id})" class="text-xs text-zinc-400 hover:text-white underline">Editar</button>
-                  </td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
+        <div class="bg-[#18181b] border border-[#27272a] rounded-xl divide-y divide-zinc-800/80 overflow-hidden">
+          ${doneOrders.map(o => `
+            <div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-zinc-900/50">
+              <div class="flex items-center gap-3">
+                ${renderShirtPhotoThumb(o.print, 'w-11 h-11', true)}
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-bold text-sm text-white">${o.client}</span>
+                    <span class="font-mono text-[10px] text-zinc-500">#${o.id} · ${o.date}</span>
+                  </div>
+                  <div class="text-xs text-zinc-400 mt-0.5">
+                    ${o.model} ${o.color} <strong class="text-zinc-200">${o.size}</strong> · <span class="text-[#CCFF00] font-semibold">${o.print}</span>
+                    ${o.notes ? `<span class="text-zinc-500 ml-1">(${o.notes})</span>` : ''}
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-end gap-2">
+                <span class="font-mono text-xs font-semibold ${o.payStatus === 'free' ? 'text-zinc-400' : o.payStatus === 'paid' ? 'text-emerald-400' : 'text-amber-400'}">
+                  ${o.payStatus === 'free' ? 'Cortesia' : formatBRL(o.price)}
+                </span>
+                <button onclick="reopenOrderToQueue(${o.id})" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[11px] font-mono text-zinc-300" title="Devolver para a fila de produção">
+                  ↺ Reabrir
+                </button>
+              </div>
+            </div>
+          `).join('')}
         </div>
       `;
     }
 
-    function reopenProduction(orderId) {
-      const order = state.orders.find(o => o.id === orderId);
-      if (!order) return;
-      order.prodStatus = 'pending';
+    function reopenOrderToQueue(orderId) {
+      const o = state.orders.find(item => item.id === orderId);
+      if (!o) return;
+      o.prodStatus = 'pending';
       saveState();
-      showToast(`Pedido de ${order.client} voltou para a fila de produção.`, 'warn');
+      showToast(`Pedido de ${o.client} devolvido para a fila de produção!`);
     }
 
     // =========================================================================
-    // 10. MODAIS (NOVO PEDIDO, EDITAR PEDIDO, ESTOQUE, CONFIGURAÇÕES/SYNC)
+    // 10. LIGHTBOX DE FOTO, CONFIGURADOR DE PASTA & MODAIS
     // =========================================================================
+    function openPhotoLightbox(printName) {
+      const custom = state.customPhotos && state.customPhotos[printName];
+      const candidates = custom ? [custom] : buildPhotoCandidates(printName);
+      const firstUrl = candidates[0] || '';
+      const safeName = (printName || '').replace(/'/g, "\\'");
+
+      openModal(`
+        <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+          <div>
+            <h3 class="font-bold text-base text-white">Conferência Visual — ${printName}</h3>
+            <p class="text-[11px] font-mono text-zinc-400">Arquivo esperado: ${getNormalizedFolder()}${printName}.${state.settings.photoExt || 'png'}</p>
+          </div>
+          <button onclick="closeModal()" class="text-zinc-400 hover:text-white text-lg">✕</button>
+        </div>
+
+        <div class="mt-4 bg-zinc-950 border border-zinc-800 rounded-xl overflow-hidden flex items-center justify-center min-h-[260px] max-h-[60vh]">
+          <img
+            src="${firstUrl}"
+            data-candidates='${JSON.stringify(candidates).replace(/'/g, "&apos;")}'
+            data-idx="0"
+            onerror="handleShirtImgError(this)"
+            alt="${printName}"
+            class="max-w-full max-h-[58vh] object-contain"
+          />
+          <div class="hidden p-8 text-center">
+            <p class="font-mono text-sm text-zinc-400">Foto ainda não encontrada na pasta <strong class="text-white">${getNormalizedFolder()}</strong></p>
+            <p class="text-xs text-zinc-500 mt-1">Salve a imagem como <code class="text-[#CCFF00]">${printName}.png</code> (ou .jpg / .webp) na pasta do GitHub, ou carregue uma foto abaixo.</p>
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+          <label class="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-semibold text-zinc-200 cursor-pointer">
+            ↑ Vincular Foto Manualmente
+            <input type="file" accept="image/*" onchange="uploadCustomPrintPhoto(event, '${safeName}')" class="hidden" />
+          </label>
+          ${custom ? `
+            <button onclick="removeCustomPrintPhoto('${safeName}')" class="px-3 py-2 rounded-lg bg-red-500/15 text-red-400 text-xs font-semibold">Remover Foto Manual</button>
+          ` : ''}
+          <button onclick="closeModal()" class="px-4 py-2 rounded-lg bg-[#CCFF00] text-zinc-950 font-bold text-xs ml-auto">Fechar</button>
+        </div>
+      `);
+    }
+
+    function uploadCustomPrintPhoto(event, printName) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        if (!state.customPhotos) state.customPhotos = {};
+        state.customPhotos[printName] = e.target.result;
+        saveState();
+        openPhotoLightbox(printName);
+        showToast(`Foto vinculada à estampa ${printName}!`);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeCustomPrintPhoto(printName) {
+      if (state.customPhotos) delete state.customPhotos[printName];
+      saveState();
+      openPhotoLightbox(printName);
+      showToast('Foto manual removida.');
+    }
+
+    function openPhotoConfigModal() {
+      openModal(`
+        <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+          <h3 class="font-bold text-base text-white">Pasta de Fotos das Estampas</h3>
+          <button onclick="closeModal()" class="text-zinc-400 hover:text-white text-lg">✕</button>
+        </div>
+
+        <form onsubmit="savePhotoFolderConfig(event)" class="mt-4 space-y-3.5">
+          <p class="text-xs text-zinc-400">
+            Crie uma pasta no seu repositório GitHub (ex: <code class="text-[#CCFF00]">fotos/</code>) e salve as imagens com o <strong>exato nome da estampa</strong> (ex: <code class="text-white">Bellator.png</code>, <code class="text-white">Essentials.jpg</code>). O sistema testa automaticamente <code>.png</code>, <code>.jpg</code>, <code>.jpeg</code> e <code>.webp</code>.
+          </p>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="col-span-2">
+              <label class="block text-xs font-mono text-zinc-400 mb-1">CAMINHO DA PASTA</label>
+              <input type="text" id="cfg-photo-folder" value="${state.settings.photoFolder || './fotos/'}" placeholder="./fotos/" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-mono text-zinc-400 mb-1">EXTENSÃO PADRÃO</label>
+              <select id="cfg-photo-ext" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm font-mono text-white">
+                <option value="png" ${(state.settings.photoExt || 'png') === 'png' ? 'selected' : ''}>.png</option>
+                <option value="jpg" ${state.settings.photoExt === 'jpg' ? 'selected' : ''}>.jpg</option>
+                <option value="webp" ${state.settings.photoExt === 'webp' ? 'selected' : ''}>.webp</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="bg-zinc-900 border border-zinc-800 rounded-lg p-3 max-h-44 overflow-y-auto">
+            <div class="text-[10px] font-mono uppercase text-zinc-500 mb-2">Nomes das Estampas Cadastradas (para nomear os arquivos):</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${state.prints.map(p => `
+                <span onclick="openPhotoLightbox('${p.name.replace(/'/g, "\\'")}')" class="cursor-pointer font-mono text-[11px] px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200">
+                  ${p.name}.${state.settings.photoExt || 'png'}
+                </span>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="pt-2 flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300 text-xs">Cancelar</button>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-[#CCFF00] text-zinc-950 font-bold text-xs">Salvar Pasta</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function savePhotoFolderConfig(e) {
+      e.preventDefault();
+      state.settings.photoFolder = document.getElementById('cfg-photo-folder').value.trim() || './fotos/';
+      state.settings.photoExt = document.getElementById('cfg-photo-ext').value;
+      closeModal();
+      saveState();
+      showToast(`Pasta de fotos configurada para ${state.settings.photoFolder}`);
+    }
+
     function openModal(html) {
       document.getElementById('modal-content').innerHTML = html;
       document.getElementById('modal-backdrop').classList.remove('hidden');
