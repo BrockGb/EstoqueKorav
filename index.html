@@ -392,17 +392,19 @@
           costInfantil: 18.99,
           costDtf: 18,
           defaultSalePrice: 150,
+          g1Surcharge: 13,
           safetyStockPerSize: 1,
+          minStockGrid: {},
           photoFolder: './fotos/',
           photoExt: 'png'
         },
         customPhotos: {},
         prontaEntrega: [],
         shirts: [
-          { id: 'ov-preto', model: 'Oversized', color: 'Preto', sizes: { P: 5, M: 2, G: 3, GG: 1 } },
-          { id: 'ov-offwhite', model: 'Oversized', color: 'Off-White', sizes: { P: 4, M: 3, G: 5, GG: 0 } },
-          { id: 'ov-verde', model: 'Oversized', color: 'Verde', sizes: { P: 2, M: 1, G: 0, GG: 0 } },
-          { id: 'ov-marrom', model: 'Oversized', color: 'Marrom', sizes: { P: 1, M: 1, G: 1, GG: 0 } }
+          { id: 'ov-preto', model: 'Oversized', color: 'Preto', sizes: { P: 5, M: 2, G: 3, GG: 1, G1: 0 } },
+          { id: 'ov-offwhite', model: 'Oversized', color: 'Off-White', sizes: { P: 4, M: 3, G: 5, GG: 0, G1: 0 } },
+          { id: 'ov-verde', model: 'Oversized', color: 'Verde', sizes: { P: 2, M: 1, G: 0, GG: 0, G1: 0 } },
+          { id: 'ov-marrom', model: 'Oversized', color: 'Marrom', sizes: { P: 1, M: 1, G: 1, GG: 0, G1: 0 } }
         ],
         prints: [
           { name: 'Tigre', qty: 1 },
@@ -510,15 +512,30 @@
     function migrateState(parsed) {
       const def = getDefaultData();
       if (!parsed.settings) parsed.settings = def.settings;
+      if (parsed.settings.g1Surcharge === undefined) parsed.settings.g1Surcharge = 13;
+      if (!parsed.settings.minStockGrid || typeof parsed.settings.minStockGrid !== 'object') {
+        parsed.settings.minStockGrid = {};
+      }
       if (!parsed.settings.photoFolder) parsed.settings.photoFolder = './fotos/';
       if (!parsed.settings.photoExt) parsed.settings.photoExt = 'png';
       if (!Array.isArray(parsed.prontaEntrega)) parsed.prontaEntrega = [];
       if (!parsed.customPhotos) parsed.customPhotos = {};
       if (!Array.isArray(parsed.shirts)) parsed.shirts = def.shirts;
       parsed.shirts = parsed.shirts.filter(s => s.model !== 'Infantil');
+      // Garante que todas as cores existentes possuam a chave G1 sem apagar os saldos de P, M, G e GG
+      parsed.shirts.forEach(s => {
+        if (!s.sizes) s.sizes = { P: 0, M: 0, G: 0, GG: 0, G1: 0 };
+        if (s.sizes.G1 === undefined) s.sizes.G1 = 0;
+      });
       if (!Array.isArray(parsed.prints)) parsed.prints = def.prints;
       if (!Array.isArray(parsed.orders)) parsed.orders = def.orders;
       return parsed;
+    }
+
+    function getSizeOrderList(sizesObj) {
+      const base = ['P', 'M', 'G', 'GG', 'G1'];
+      const keys = Object.keys(sizesObj || {});
+      return [...base.filter(k => keys.includes(k)), ...keys.filter(k => !base.includes(k))];
     }
 
     function loadState() {
@@ -771,32 +788,41 @@
         evaluatedOrders.push({
           ...order,
           priorityRank: idx + 1,
+          hasPronta,
           hasShirt,
           hasPrint,
-          hasPronta,
           isReadyToPress
         });
       });
 
-      // Aplica estoque de segurança se configurado
-      const safety = parseInt(state.settings.safetyStockPerSize, 10) || 0;
-      if (safety > 0) {
-        Object.entries(shirtPool).forEach(([sKey, rem]) => {
-          if (rem < safety) {
-            const [model, color, size] = sKey.split('|');
-            if (!shirtDeficitMap[sKey]) {
-              shirtDeficitMap[sKey] = { model, color, size, needed: 0, clients: ['Estoque Mínimo'] };
-            }
-            shirtDeficitMap[sKey].needed += (safety - rem);
+      // Aplica estoque mínimo personalizado por cor/tamanho (ou fallback legado se ainda não configurado)
+      const hasCustomGrid = state.settings.minStockGrid && Object.keys(state.settings.minStockGrid).length > 0;
+      const legacySafety = parseInt(state.settings.safetyStockPerSize, 10) || 0;
+
+      Object.entries(shirtPool).forEach(([sKey, rem]) => {
+        const [model, color, size] = sKey.split('|');
+        const gridKey = `${color}|${size}`;
+        const minTarget = hasCustomGrid
+          ? (parseInt(state.settings.minStockGrid[gridKey], 10) || 0)
+          : legacySafety;
+
+        if (minTarget > 0 && rem < minTarget) {
+          if (!shirtDeficitMap[sKey]) {
+            shirtDeficitMap[sKey] = { model, color, size, needed: 0, clients: ['Estoque Mínimo'] };
+          } else if (!shirtDeficitMap[sKey].clients.includes('Estoque Mínimo')) {
+            shirtDeficitMap[sKey].clients.push('Estoque Mínimo');
           }
-        });
-      }
+          shirtDeficitMap[sKey].needed += (minTarget - rem);
+        }
+      });
 
       const shirtPurchases = Object.values(shirtDeficitMap);
       const printPurchases = Object.values(printDeficitMap);
 
+      const g1Extra = parseFloat(state.settings.g1Surcharge) || 13;
       const estShirtCost = shirtPurchases.reduce((acc, item) => {
-        const unit = item.model === 'Infantil' ? state.settings.costInfantil : state.settings.costOversized;
+        const baseUnit = item.model === 'Infantil' ? state.settings.costInfantil : state.settings.costOversized;
+        const unit = item.size === 'G1' ? (baseUnit + g1Extra) : baseUnit;
         return acc + (item.needed * unit);
       }, 0);
       const estPrintCost = printPurchases.reduce((acc, item) => acc + (item.needed * state.settings.costDtf), 0);
@@ -1278,11 +1304,12 @@
             </div>
             <div>
               <label class="block text-xs font-mono text-zinc-400 mb-1">TAMANHO</label>
-              <select id="pronta-size" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm text-white">
+              <select id="pronta-size" onchange="handleProntaSizeChange()" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm text-white">
                 <option value="P">P</option>
                 <option value="M">M</option>
                 <option value="G">G</option>
                 <option value="GG">GG</option>
+                <option value="G1">G1 (+${formatBRL(state.settings.g1Surcharge ?? 13)})</option>
               </select>
             </div>
           </div>
@@ -1292,28 +1319,38 @@
               <input type="number" id="pronta-qty" min="1" value="1" required class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono text-white" />
             </div>
             <div>
-              <label class="block text-xs font-mono text-zinc-400 mb-1">PREÇO DE VENDA (R$)</label>
+              <label class="block text-xs font-mono text-zinc-400 mb-1">PREÇO VENDA (R$)</label>
               <input type="number" step="0.01" id="pronta-price" value="${state.settings.defaultSalePrice}" required class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono text-white" />
             </div>
           </div>
-          <label class="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
-            <input type="checkbox" id="pronta-deduct-stock" class="rounded bg-zinc-900 border-zinc-700" />
-            <span>Abater 1 camisa lisa e 1 DTF do estoque físico agora</span>
+          <label class="flex items-center gap-2 text-xs text-zinc-300 pt-1 cursor-pointer">
+            <input type="checkbox" id="pronta-deduct-stock" checked class="rounded bg-zinc-900 border-zinc-700 accent-[#CCFF00]" />
+            <span>Abater camisa lisa e estampa DTF do estoque físico agora</span>
           </label>
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300 text-xs">Cancelar</button>
-            <button type="submit" class="px-4 py-2 rounded-lg bg-[#CCFF00] text-zinc-950 font-bold text-xs">Salvar Pronta Entrega</button>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-[#CCFF00] text-zinc-950 font-bold text-xs">Salvar Peça</button>
           </div>
         </form>
       `);
     }
 
+    function handleProntaSizeChange() {
+      const size = document.getElementById('pronta-size').value;
+      const priceInput = document.getElementById('pronta-price');
+      if (!priceInput) return;
+      const base = parseFloat(state.settings.defaultSalePrice) || 150;
+      const extra = parseFloat(state.settings.g1Surcharge) || 13;
+      priceInput.value = size === 'G1' ? (base + extra) : base;
+    }
+
     function updateProntaSizeOptions() {
       const model = document.getElementById('pronta-model').value;
       const sizeSel = document.getElementById('pronta-size');
+      const extra = parseFloat(state.settings.g1Surcharge) || 13;
       sizeSel.innerHTML = model === 'Infantil'
         ? '<option value="6A">6A</option><option value="8A">8A</option><option value="10A">10A</option><option value="12A">12A</option>'
-        : '<option value="P">P</option><option value="M">M</option><option value="G">G</option><option value="GG">GG</option>';
+        : `<option value="P">P</option><option value="M">M</option><option value="G">G</option><option value="GG">GG</option><option value="G1">G1 (+${formatBRL(extra)})</option>`;
     }
 
     function submitNewPronta(e) {
@@ -1539,7 +1576,7 @@
     function receiveSingleShirt(model, color, size, qty) {
       let row = state.shirts.find(s => s.model === model && s.color === color);
       if (!row) {
-        const sizes = model === 'Infantil' ? { '6A': 0, '8A': 0, '10A': 0, '12A': 0 } : { P: 0, M: 0, G: 0, GG: 0 };
+        const sizes = model === 'Infantil' ? { '6A': 0, '8A': 0, '10A': 0, '12A': 0 } : { P: 0, M: 0, G: 0, GG: 0, G1: 0 };
         row = { id: 'sh-' + Date.now(), model, color, sizes };
         state.shirts.push(row);
       }
@@ -1564,7 +1601,7 @@
       analysis.shirtPurchases.forEach(s => {
         let row = state.shirts.find(r => r.model === s.model && r.color === s.color);
         if (!row) {
-          const sizes = s.model === 'Infantil' ? { '6A': 0, '8A': 0, '10A': 0, '12A': 0 } : { P: 0, M: 0, G: 0, GG: 0 };
+          const sizes = s.model === 'Infantil' ? { '6A': 0, '8A': 0, '10A': 0, '12A': 0 } : { P: 0, M: 0, G: 0, GG: 0, G1: 0 };
           row = { id: 'sh-' + Date.now() + Math.random(), model: s.model, color: s.color, sizes };
           state.shirts.push(row);
         }
@@ -1602,24 +1639,28 @@
 
             <div class="mt-3 space-y-3">
               ${state.shirts.map(s => {
-                const totalRow = Object.values(s.sizes).reduce((a, b) => a + (parseInt(b, 10) || 0), 0);
+                const orderedSizes = getSizeOrderList(s.sizes);
+                const totalRow = orderedSizes.reduce((a, sz) => a + (parseInt(s.sizes[sz], 10) || 0), 0);
                 return `
                   <div class="bg-zinc-900/70 border border-zinc-800 rounded-lg p-3">
                     <div class="flex items-center justify-between mb-2">
                       <span class="font-bold text-xs text-white">${escapeHtml(s.model)} · <span class="text-[#CCFF00]">${escapeHtml(s.color)}</span></span>
                       <span class="font-mono text-xs text-zinc-400">Total: ${totalRow}</span>
                     </div>
-                    <div class="grid grid-cols-4 gap-2">
-                      ${Object.entries(s.sizes).map(([sz, qty]) => `
-                        <div class="bg-zinc-950 border border-zinc-800 rounded-lg p-2 text-center">
-                          <span class="block text-[10px] font-mono text-zinc-400">${escapeHtml(sz)}</span>
-                          <div class="flex items-center justify-center gap-1.5 mt-1">
+                    <div class="grid grid-cols-5 gap-1.5 sm:gap-2">
+                      ${orderedSizes.map(sz => {
+                        const qty = parseInt(s.sizes[sz], 10) || 0;
+                        return `
+                        <div class="bg-zinc-950 border ${sz === 'G1' ? 'border-amber-500/30' : 'border-zinc-800'} rounded-lg p-1.5 sm:p-2 text-center">
+                          <span class="block text-[10px] font-mono ${sz === 'G1' ? 'text-amber-400 font-bold' : 'text-zinc-400'}">${escapeHtml(sz)}</span>
+                          <div class="flex items-center justify-center gap-1 sm:gap-1.5 mt-1">
                             <button onclick="updateShirtQty('${s.id}', '${sz}', -1)" class="w-5 h-5 rounded bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300">-</button>
                             <span class="font-mono text-sm font-bold ${qty > 0 ? 'text-white' : 'text-zinc-600'}">${qty}</span>
                             <button onclick="updateShirtQty('${s.id}', '${sz}', 1)" class="w-5 h-5 rounded bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300">+</button>
                           </div>
                         </div>
-                      `).join('')}
+                      `;
+                      }).join('')}
                     </div>
                   </div>
                 `;
@@ -1697,7 +1738,7 @@
       e.preventDefault();
       const model = 'Oversized';
       const color = document.getElementById('new-shirt-color').value.trim();
-      const sizes = { P: 0, M: 0, G: 0, GG: 0 };
+      const sizes = { P: 0, M: 0, G: 0, GG: 0, G1: 0 };
       state.shirts.push({ id: 'sh-' + Date.now(), model, color, sizes });
       closeModal();
       saveState();
@@ -2020,6 +2061,7 @@
       const printOptions = state.prints.map(p => `<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)}</option>`).join('');
       const colors = [...new Set(state.shirts.map(s => s.color))];
       const colorOptions = colors.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      const g1Extra = parseFloat(state.settings.g1Surcharge) || 13;
 
       openModal(`
         <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
@@ -2036,12 +2078,6 @@
             <input list="ord-prints-list" id="ord-print" required placeholder="Selecione ou digite o nome" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white" />
             <datalist id="ord-prints-list">${printOptions}</datalist>
           </div>
-          <div class="grid grid-cols-3 gap-2.5">
-            <div>
-              <label class="block text-xs font-mono text-zinc-400 mb-1">MODELO</label>
-              <select id="ord-model" onchange="updateOrderSizeOptions('ord')" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm text-white">
-                <option value="Oversized">Oversized</option>
-                <option value="Infantil">Infantil</option>
           <div class="grid grid-cols-2 gap-2.5">
             <input type="hidden" id="ord-model" value="Oversized" />
             <div>
@@ -2052,11 +2088,12 @@
             </div>
             <div>
               <label class="block text-xs font-mono text-zinc-400 mb-1">TAMANHO</label>
-              <select id="ord-size" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm text-white">
+              <select id="ord-size" onchange="handleNewOrderSizeChange()" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm text-white">
                 <option value="P">P</option>
                 <option value="M">M</option>
                 <option value="G">G</option>
                 <option value="GG">GG</option>
+                <option value="G1">G1 (+${formatBRL(g1Extra)})</option>
               </select>
             </div>
           </div>
@@ -2079,6 +2116,9 @@
               </select>
             </div>
           </div>
+          <p id="ord-g1-hint" class="hidden text-[11px] font-mono text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-1.5">
+            + Adicional tamanho G1 (${formatBRL(g1Extra)}) aplicado automaticamente ao valor unitário.
+          </p>
           <div>
             <label class="block text-xs font-mono text-zinc-400 mb-1">OBSERVAÇÃO (OPCIONAL)</label>
             <input type="text" id="ord-notes" placeholder="Ex: Entregar sexta-feira" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white" />
@@ -2091,12 +2131,29 @@
       `);
     }
 
+    function handleNewOrderSizeChange() {
+      const size = document.getElementById('ord-size').value;
+      const priceInput = document.getElementById('ord-price');
+      const hint = document.getElementById('ord-g1-hint');
+      if (!priceInput) return;
+      const base = parseFloat(state.settings.defaultSalePrice) || 150;
+      const extra = parseFloat(state.settings.g1Surcharge) || 13;
+      if (size === 'G1') {
+        priceInput.value = base + extra;
+        if (hint) hint.classList.remove('hidden');
+      } else {
+        priceInput.value = base;
+        if (hint) hint.classList.add('hidden');
+      }
+    }
+
     function updateOrderSizeOptions(prefix) {
       const model = document.getElementById(`${prefix}-model`).value;
       const sizeSel = document.getElementById(`${prefix}-size`);
+      const extra = parseFloat(state.settings.g1Surcharge) || 13;
       sizeSel.innerHTML = model === 'Infantil'
         ? '<option value="6A">6A</option><option value="8A">8A</option><option value="10A">10A</option><option value="12A">12A</option>'
-        : '<option value="P">P</option><option value="M">M</option><option value="G">G</option><option value="GG">GG</option>';
+        : `<option value="P">P</option><option value="M">M</option><option value="G">G</option><option value="GG">GG</option><option value="G1">G1 (+${formatBRL(extra)})</option>`;
     }
 
     function submitNewOrder(e) {
@@ -2145,8 +2202,9 @@
       if (!o) return;
       const colors = [...new Set(state.shirts.map(s => s.color))];
       const colorOptions = colors.map(c => `<option value="${escapeHtml(c)}" ${o.color === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
-      const sizes = ['P', 'M', 'G', 'GG'];
-      const sizeOptions = sizes.map(sz => `<option value="${sz}" ${o.size === sz ? 'selected' : ''}>${sz}</option>`).join('');
+      const g1Extra = parseFloat(state.settings.g1Surcharge) || 13;
+      const sizes = ['P', 'M', 'G', 'GG', 'G1'];
+      const sizeOptions = sizes.map(sz => `<option value="${sz}" ${o.size === sz ? 'selected' : ''}>${sz === 'G1' ? `G1 (+${formatBRL(g1Extra)})` : sz}</option>`).join('');
 
       openModal(`
         <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
@@ -2172,7 +2230,7 @@
             </div>
             <div>
               <label class="block text-xs font-mono text-zinc-400 mb-1">TAMANHO</label>
-              <select id="edit-size" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm text-white">
+              <select id="edit-size" onchange="handleEditOrderSizeChange('${o.size}')" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm text-white">
                 ${sizeOptions}
               </select>
             </div>
@@ -2184,26 +2242,44 @@
             </div>
             <div>
               <label class="block text-xs font-mono text-zinc-400 mb-1">VALOR PAGO (R$)</label>
-              <input type="number" step="0.01" id="edit-paid" value="${o.paidAmount}" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono text-white" />
+              <input type="number" step="0.01" id="edit-paid" value="${o.paidAmount || 0}" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono text-white" />
             </div>
           </div>
           <div>
-            <label class="block text-xs font-mono text-zinc-400 mb-1">OBSERVAÇÕES</label>
+            <label class="block text-xs font-mono text-zinc-400 mb-1">OBSERVAÇÃO</label>
             <input type="text" id="edit-notes" value="${escapeHtml(o.notes || '')}" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white" />
           </div>
           <div class="flex items-center justify-between pt-2">
-            <button type="button" onclick="deleteOrder(${o.id})" class="px-3 py-2 rounded-lg bg-red-500/15 text-red-400 text-xs font-semibold">Excluir Pedido</button>
+            <button type="button" onclick="deleteOrder(${o.id})" class="px-3 py-2 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 text-xs font-semibold">Excluir Pedido</button>
             <div class="flex gap-2">
               <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300 text-xs">Cancelar</button>
-              <button type="submit" class="px-4 py-2 rounded-lg bg-[#CCFF00] text-zinc-950 font-bold text-xs">Salvar</button>
+              <button type="submit" class="px-4 py-2 rounded-lg bg-[#CCFF00] text-zinc-950 font-bold text-xs">Salvar Alterações</button>
             </div>
           </div>
         </form>
       `);
     }
 
+    let editPrevSize = null;
+    function handleEditOrderSizeChange(initialSize) {
+      const sel = document.getElementById('edit-size');
+      const priceInput = document.getElementById('edit-price');
+      if (!sel || !priceInput) return;
+      const prev = editPrevSize !== null ? editPrevSize : initialSize;
+      const curr = sel.value;
+      const extra = parseFloat(state.settings.g1Surcharge) || 13;
+      const currPrice = parseFloat(priceInput.value) || 0;
+      if (prev !== 'G1' && curr === 'G1') {
+        priceInput.value = Math.round((currPrice + extra) * 100) / 100;
+      } else if (prev === 'G1' && curr !== 'G1') {
+        priceInput.value = Math.max(0, Math.round((currPrice - extra) * 100) / 100);
+      }
+      editPrevSize = curr;
+    }
+
     function submitEditOrder(e, orderId) {
       e.preventDefault();
+      editPrevSize = null;
       const o = state.orders.find(item => item.id === orderId);
       if (!o) return;
       o.client = document.getElementById('edit-client').value.trim();
@@ -2239,10 +2315,34 @@
     function openSettingsModal() {
       const cfg = getCloudConfig();
       const cloudConnected = isCloudConnected && cfg;
+      const hasCustomGrid = state.settings.minStockGrid && Object.keys(state.settings.minStockGrid).length > 0;
+      const legacyVal = parseInt(state.settings.safetyStockPerSize, 10) || 0;
+      const g1Extra = state.settings.g1Surcharge !== undefined ? state.settings.g1Surcharge : 13;
+
+      const minStockRowsHtml = state.shirts.map(s => {
+        const orderedSizes = getSizeOrderList(s.sizes);
+        return `
+          <div class="bg-zinc-950 border border-zinc-800 rounded-lg p-2.5">
+            <span class="block text-xs font-bold text-white mb-2">${escapeHtml(s.color)}</span>
+            <div class="grid grid-cols-5 gap-1.5">
+              ${orderedSizes.map(sz => {
+                const gKey = `${s.color}|${sz}`;
+                const val = hasCustomGrid ? (parseInt(state.settings.minStockGrid[gKey], 10) || 0) : legacyVal;
+                return `
+                  <div class="text-center">
+                    <label class="block text-[10px] font-mono ${sz === 'G1' ? 'text-amber-400' : 'text-zinc-400'} mb-0.5">${escapeHtml(sz)}</label>
+                    <input type="number" min="0" max="50" data-min-key="${escapeHtml(gKey)}" value="${val}" class="min-stock-input w-full bg-zinc-900 border border-zinc-700 rounded px-1 py-1 text-center text-xs font-mono text-white" />
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
 
       openModal(`
         <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
-          <h3 class="font-bold text-base text-white">Banco na Nuvem, Custos & Backup</h3>
+          <h3 class="font-bold text-base text-white">Banco na Nuvem, Custos & Estoque Mínimo</h3>
           <button onclick="closeModal()" class="text-zinc-400 hover:text-white text-lg">✕</button>
         </div>
 
@@ -2265,46 +2365,82 @@
 
         <form onsubmit="saveSettingsForm(event)" class="mt-4 space-y-3.5">
           <input type="hidden" id="cfg-inf" value="${state.settings.costInfantil}" />
-          <div class="grid grid-cols-3 gap-3">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <div>
-              <label class="block text-[11px] font-mono text-zinc-400 mb-1">CUSTO OVERSIZED</label>
-              <input type="number" step="0.01" id="cfg-ov" value="${state.settings.costOversized}" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono text-white" />
+              <label class="block text-[10px] font-mono text-zinc-400 mb-1">CUSTO BASE</label>
+              <input type="number" step="0.01" id="cfg-ov" value="${state.settings.costOversized}" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm font-mono text-white" />
             </div>
             <div>
-              <label class="block text-[11px] font-mono text-zinc-400 mb-1">CUSTO DTF UNIT.</label>
-              <input type="number" step="0.01" id="cfg-dtf" value="${state.settings.costDtf}" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono text-white" />
+              <label class="block text-[10px] font-mono text-zinc-400 mb-1">CUSTO DTF</label>
+              <input type="number" step="0.01" id="cfg-dtf" value="${state.settings.costDtf}" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm font-mono text-white" />
             </div>
             <div>
-              <label class="block text-[11px] font-mono text-zinc-400 mb-1">PREÇO PADRÃO</label>
-              <input type="number" step="0.01" id="cfg-sale" value="${state.settings.defaultSalePrice}" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono text-white" />
+              <label class="block text-[10px] font-mono text-zinc-400 mb-1">PREÇO VENDA</label>
+              <input type="number" step="0.01" id="cfg-sale" value="${state.settings.defaultSalePrice}" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm font-mono text-white" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-mono text-amber-400 mb-1">ADICIONAL G1</label>
+              <input type="number" step="0.01" id="cfg-g1-extra" value="${g1Extra}" class="w-full bg-zinc-900 border border-amber-500/40 rounded-lg px-2.5 py-2 text-sm font-mono text-amber-300" />
             </div>
           </div>
 
-          <div>
-            <label class="block text-[11px] font-mono text-zinc-400 mb-1">ESTOQUE MÍNIMO DE SEGURANÇA POR GRADE (OPCIONAL)</label>
-            <input type="number" min="0" max="20" id="cfg-safety" value="${state.settings.safetyStockPerSize}" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono text-white" />
-            <p class="text-[10px] text-zinc-500 mt-1">Se definir 1, a Lista de Compras sempre sugerirá manter pelo menos 1 peça livre de cada cor/tamanho.</p>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="block text-[11px] font-mono text-zinc-300">ESTOQUE MÍNIMO POR COR E TAMANHO</label>
+              <button type="button" onclick="clearAllMinStockInputs()" class="text-[10px] font-mono text-zinc-400 hover:text-white underline">Zerar Todos</button>
+            </div>
+            <p class="text-[10px] text-zinc-500">Defina quantas camisas lisas livres você quer manter de reserva em cada cor/tamanho (0 = não pedir reposição preventiva):</p>
+            <div class="space-y-2 max-h-56 overflow-y-auto pr-1">
+              ${minStockRowsHtml}
+            </div>
           </div>
 
-          <button type="submit" class="w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs">Salvar Parâmetros</button>
+          <button type="submit" class="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs">Salvar Parâmetros & Estoque Mínimo</button>
         </form>
 
         <div class="mt-5 pt-4 border-t border-zinc-800 space-y-2.5">
-          <p class="text-xs font-mono uppercase text-zinc-400">Transferência Rápida via Arquivo JSON</p>
+          <p class="text-xs font-mono text-zinc-400">SINCRONIZAÇÃO & BACKUP MANUAL (JSON)</p>
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="exportFullBackup()" class="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white border border-zinc-700">
-              ↓ Exportar Backup JSON
-            </button>
-            <label class="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white border border-zinc-700 text-center cursor-pointer">
+            <button type="button" onclick="exportFullBackup()" class="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white">↓ Exportar Backup JSON</button>
+            <label class="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-[#CCFF00] text-center cursor-pointer">
               ↑ Importar Backup JSON
               <input type="file" accept=".json" onchange="importFullBackup(event)" class="hidden" />
             </label>
           </div>
-          <button type="button" onclick="resetToOriginalExcel()" class="w-full mt-2 px-3 py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 text-xs font-semibold">
-            ↺ Restaurar Dados Originais da Planilha (ESTOQUE.xlsx)
+          <button type="button" onclick="resetToOriginalExcel()" class="w-full py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-xs font-semibold text-red-400">
+            Restaurar Dados Originais da Planilha
           </button>
         </div>
       `);
+    }
+
+    function clearAllMinStockInputs() {
+      document.querySelectorAll('.min-stock-input').forEach(inp => {
+        inp.value = 0;
+      });
+    }
+
+    function saveSettingsForm(e) {
+      e.preventDefault();
+      state.settings.costOversized = parseFloat(document.getElementById('cfg-ov').value) || 35;
+      state.settings.costInfantil = parseFloat(document.getElementById('cfg-inf').value) || 18.99;
+      state.settings.costDtf = parseFloat(document.getElementById('cfg-dtf').value) || 18;
+      state.settings.defaultSalePrice = parseFloat(document.getElementById('cfg-sale').value) || 150;
+      state.settings.g1Surcharge = parseFloat(document.getElementById('cfg-g1-extra').value) || 13;
+
+      const newGrid = {};
+      document.querySelectorAll('.min-stock-input').forEach(inp => {
+        const key = inp.dataset.minKey;
+        if (key) {
+          newGrid[key] = Math.max(0, parseInt(inp.value, 10) || 0);
+        }
+      });
+      state.settings.minStockGrid = newGrid;
+      state.settings.safetyStockPerSize = 0;
+
+      closeModal();
+      saveState();
+      showToast('Parâmetros e Estoque Mínimo salvos!');
     }
 
     function openCloudConfigModal() {
@@ -2407,18 +2543,6 @@
       showToast('Sincronização na nuvem desconectada.', 'warn');
     }
 
-    function saveSettingsForm(e) {
-      e.preventDefault();
-      state.settings.costOversized = parseFloat(document.getElementById('cfg-ov').value) || 50;
-      state.settings.costInfantil = parseFloat(document.getElementById('cfg-inf').value) || 18.99;
-      state.settings.costDtf = parseFloat(document.getElementById('cfg-dtf').value) || 12;
-      state.settings.defaultSalePrice = parseFloat(document.getElementById('cfg-sale').value) || 129.90;
-      state.settings.safetyStockPerSize = parseInt(document.getElementById('cfg-safety').value, 10) || 0;
-      closeModal();
-      saveState();
-      showToast('Configurações de custo atualizadas!');
-    }
-
     function exportFullBackup() {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -2469,6 +2593,9 @@
       openPhotoConfigModal,
       openSettingsModal,
       openNewOrderModal,
+      handleNewOrderSizeChange,
+      handleEditOrderSizeChange,
+      clearAllMinStockInputs,
       openEditOrderModal,
       submitNewOrder,
       submitEditOrder,
@@ -2483,6 +2610,7 @@
       completeProduction,
       cycleOrderPayment,
       openNewProntaModal,
+      handleProntaSizeChange,
       updateProntaSizeOptions,
       submitNewPronta,
       adjustProntaQty,
